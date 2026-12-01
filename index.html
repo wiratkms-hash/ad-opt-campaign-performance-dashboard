@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ad Optimization Performance Dashboard V5.20</title>
+    <title>Ad Optimization Performance Dashboard V5.21</title>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Chart.js DataLabels Plugin -->
@@ -23,6 +23,11 @@
         .filter-item label { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
         .filter-item input[type="date"] { padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 12px; color: var(--text-main); font-family: inherit; outline: none; background: white; box-sizing: border-box; height: 35px; }
         
+        .preset-btn-group { display: flex; gap: 4px; height: 35px; }
+        .btn-preset { flex: 1; background: #f8fafc; color: var(--text-main); border: 1px solid var(--border-color); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; padding: 0 8px; transition: all 0.15s; }
+        .btn-preset:hover { background: #e2e8f0; border-color: #94a3b8; }
+        .btn-preset.active { background: var(--purple); color: white; border-color: var(--purple); }
+
         .ms-container { position: relative; user-select: none; }
         .ms-header { padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 12px; background: white; cursor: pointer; display: flex; justify-content: space-between; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-main); font-weight: 500; height: 35px; box-sizing: border-box; }
         .ms-header::after { content: '\25BC'; font-size: 9px; color: var(--text-muted); margin-left: 6px; }
@@ -41,10 +46,37 @@
         .kpi-value { font-size: 20px; font-weight: 700; margin-top: 6px; }
         .kpi-sub { font-size: 11px; margin-top: 4px; font-weight: 600; line-height: 1.2; min-height: 0; }
 
+        /* GP Bridge & Top Movers Section */
+        .gp-bridge-section { background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(124, 58, 237, 0.08); border: 1px solid #ddd6fe; margin-bottom: 24px; }
+        .gp-bridge-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+        .gp-bridge-title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .gp-net-pill { font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 20px; background: #f8fafc; border: 1px solid var(--border-color); }
+        .gp-bucket-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+        @media (max-width: 1100px) { .gp-bucket-grid { grid-template-columns: repeat(2, 1fr); } }
+        .gp-bucket-card { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; cursor: pointer; transition: all 0.2s; position: relative; }
+        .gp-bucket-card:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.06); border-color: #94a3b8; }
+        .gp-bucket-card.active { background: #f5f3ff; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2); }
+        .gp-bucket-label { font-size: 12px; font-weight: 700; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; }
+        .gp-bucket-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .gp-bucket-val { font-size: 18px; font-weight: 700; margin-top: 8px; }
+        .gp-bucket-count { font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin-top: 4px; }
+
+        .movers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        @media (max-width: 900px) { .movers-grid { grid-template-columns: 1fr; } }
+        .mover-box { border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; background: #ffffff; }
+        .mover-box-header { padding: 10px 14px; font-size: 13px; font-weight: 700; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .mover-box-header.gainer { background: #ecfdf5; color: #065f46; }
+        .mover-box-header.loser { background: #fef2f2; color: #991b1b; }
+        .mover-table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+        .mover-table th, .mover-table td { padding: 9px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .mover-table th { background: #f8fafc; font-size: 11px; color: var(--text-muted); position: static; }
+        .mover-tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600; background: #f1f5f9; color: var(--text-main); }
+
         .txt-green { color: var(--success); }
         .txt-red { color: var(--danger); }
         .txt-warning { color: var(--warning); }
         .txt-primary { color: var(--primary); }
+        .txt-purple { color: var(--purple); }
         .txt-neutral { color: var(--text-muted); }
         
         .chart-row { display: grid; gap: 20px; margin-bottom: 24px; }
@@ -66,6 +98,7 @@
         tr.clickable-row { cursor: pointer; transition: background 0.2s; }
         tr.clickable-row:hover { background-color: #f1f5f9; }
         .camp-id-badge { font-family: monospace; font-size: 12px; font-weight: 600; background: #f1f5f9; color: #1e293b; padding: 3px 6px; border-radius: 4px; border: 1px solid #e2e8f0; display: inline-block; word-break: break-all; }
+        .active-bucket-banner { background: #f5f3ff; border: 1px solid #c4b5fd; color: #5b21b6; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
         
         .btn-toggle { background: var(--primary); color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: background 0.2s;}
         .btn-toggle:hover { background: #1d4ed8; }
@@ -109,11 +142,11 @@
 
     <div id="loading-screen">
         <div class="spinner"></div>
-        <h2 id="loading-text" style="margin-top: 20px; color: #1e293b;">กำลังโหลดและประมวลผลข้อมูล (V5.20)...</h2>
+        <h2 id="loading-text" style="margin-top: 20px; color: #1e293b;">กำลังโหลดและประมวลผลข้อมูล (V5.21)...</h2>
     </div>
 
     <div class="header-container">
-        <h1>📊 Ad Optimization Team Performance (V5.20)</h1>
+        <h1>📊 Ad Optimization Team Performance (V5.21)</h1>
         <div class="header-actions">
             <button class="btn-compare-toggle" id="btnCompareMode" onclick="toggleCompareMode()">🆚 Compare Mode: OFF</button>
             <button class="btn-toggle btn-toggle-alt" onclick="resetAllFilters()">↺ Reset All Filters</button>
@@ -123,12 +156,20 @@
     <div class="filter-container">
         <div class="filter-item"><label>Ad Opt Team</label><div class="ms-container" id="ms-team"><div class="ms-header" onclick="toggleMs('team')">All Teams</div><div class="ms-list" id="list-team"></div></div></div>
         <div class="filter-item"><label>Year</label><div class="ms-container" id="ms-year"><div class="ms-header" onclick="toggleMs('year')">All Years</div><div class="ms-list" id="list-year"></div></div></div>
-        <div class="filter-item"><label>📅 Start Date</label><input type="date" id="filter-start-date" onchange="updateDashboard()"></div>
-        <div class="filter-item"><label>📅 End Date</label><input type="date" id="filter-end-date" onchange="updateDashboard()"></div>
+        <div class="filter-item"><label>📅 Start Date</label><input type="date" id="filter-start-date" onchange="clearPresetHighlight(); updateDashboard();"></div>
+        <div class="filter-item"><label>📅 End Date</label><input type="date" id="filter-end-date" onchange="clearPresetHighlight(); updateDashboard();"></div>
         
         <!-- แสดงเฉพาะตอนเปิดโหมด Compare -->
-        <div class="filter-item" id="wrap-compare-start" style="display: none;"><label>🆚 Compare Start</label><input type="date" id="filter-compare-start-date" onchange="updateDashboard()"></div>
-        <div class="filter-item" id="wrap-compare-end" style="display: none;"><label>🆚 Compare End</label><input type="date" id="filter-compare-end-date" onchange="updateDashboard()"></div>
+        <div class="filter-item" id="wrap-compare-presets" style="display: none; min-width: 145px;">
+            <label>⚡ Quick Period</label>
+            <div class="preset-btn-group">
+                <button type="button" class="btn-preset" id="preset-mom" title="เทียบเดือนนี้ vs เดือนก่อนหน้า" onclick="applyPeriodPreset('MoM')">MoM</button>
+                <button type="button" class="btn-preset" id="preset-qoq" title="เทียบไตรมาสนี้ vs ไตรมาสก่อนหน้า" onclick="applyPeriodPreset('QoQ')">QoQ</button>
+                <button type="button" class="btn-preset" id="preset-hoh" title="เทียบครึ่งปีนี้ vs ครึ่งปีก่อนหน้า" onclick="applyPeriodPreset('HoH')">HoH</button>
+            </div>
+        </div>
+        <div class="filter-item" id="wrap-compare-start" style="display: none;"><label>🆚 Compare Start</label><input type="date" id="filter-compare-start-date" onchange="clearPresetHighlight(); updateDashboard();"></div>
+        <div class="filter-item" id="wrap-compare-end" style="display: none;"><label>🆚 Compare End</label><input type="date" id="filter-compare-end-date" onchange="clearPresetHighlight(); updateDashboard();"></div>
         
         <div class="filter-item"><label>BD Team</label><div class="ms-container" id="ms-bd"><div class="ms-header" onclick="toggleMs('bd')">All BD Teams</div><div class="ms-list" id="list-bd"></div></div></div>
         <div class="filter-item"><label>Client Name</label><div class="ms-container" id="ms-client"><div class="ms-header" onclick="toggleMs('client')">All Clients</div><div class="ms-list" id="list-client"></div></div></div>
@@ -154,6 +195,89 @@
         <div class="kpi-card"><div class="kpi-title">Est. Markup Profit (Contract)</div><div class="kpi-value" id="kpi-profit">0</div><div class="kpi-sub" id="kpi-profit-sub"></div></div>
         <div class="kpi-card"><div class="kpi-title">Est. Total Profit (THB)</div><div class="kpi-value" id="kpi-total-profit">0</div><div class="kpi-sub" id="kpi-total-profit-sub"></div></div>
         <div class="kpi-card"><div class="kpi-title">Est. Profit Rate (%)</div><div class="kpi-value" id="kpi-rate">0%</div><div class="kpi-sub" id="kpi-rate-sub"></div></div>
+    </div>
+
+    <!-- ✨ โซนใหม่ V5.21: GP Bridge / Profit Movement Analysis (แสดงเมื่อเปิด Compare Mode) -->
+    <div class="gp-bridge-section" id="gp-bridge-section" style="display: none;">
+        <div class="gp-bridge-header">
+            <div class="gp-bridge-title-group">
+                <h3 class="chart-title">🧬 GP Bridge: ผ่าตัดสาเหตุการเปลี่ยนแปลงกำไร (Click การ์ดเพื่อกรองดูรายชื่อในตารางสรุปด้านล่าง)</h3>
+                <span class="gp-net-pill" id="gp-bridge-net-pill">Net GP Change: ฿0</span>
+            </div>
+            <button class="btn-toggle" id="btnClearBucketFilter" style="display: none; background: var(--purple);" onclick="selectGpBucket(null)">✕ ยกเลิกตัวกรองตะกร้า GP</button>
+        </div>
+
+        <!-- 5 ตะกร้าสาเหตุการเปลี่ยนแปลง GP -->
+        <div class="gp-bucket-grid">
+            <div class="gp-bucket-card" id="bucket-new" onclick="selectGpBucket('True New')">
+                <div class="gp-bucket-label"><span>✨ True New</span></div>
+                <div class="gp-bucket-desc">ลูกค้าใหม่ป้ายแดงเพิ่งเริ่มรัน</div>
+                <div class="gp-bucket-val txt-green" id="b-val-new">+฿0</div>
+                <div class="gp-bucket-count" id="b-cnt-new">0 เจ้า</div>
+            </div>
+            <div class="gp-bucket-card" id="bucket-react" onclick="selectGpBucket('Reactivated')">
+                <div class="gp-bucket-label"><span>🔄 Reactivated</span></div>
+                <div class="gp-bucket-desc">งวดก่อนหยุดรัน งวดนี้คัมแบ็ก</div>
+                <div class="gp-bucket-val txt-green" id="b-val-react">+฿0</div>
+                <div class="gp-bucket-count" id="b-cnt-react">0 เจ้า</div>
+            </div>
+            <div class="gp-bucket-card" id="bucket-exp" onclick="selectGpBucket('Expansion')">
+                <div class="gp-bucket-label"><span>📈 Expansion</span></div>
+                <div class="gp-bucket-desc">ลูกค้าต่อเนื่องที่อัดงบ/กำไรโตขึ้น</div>
+                <div class="gp-bucket-val txt-green" id="b-val-exp">+฿0</div>
+                <div class="gp-bucket-count" id="b-cnt-exp">0 เจ้า</div>
+            </div>
+            <div class="gp-bucket-card" id="bucket-con" onclick="selectGpBucket('Contraction')">
+                <div class="gp-bucket-label"><span>📉 Contraction</span></div>
+                <div class="gp-bucket-desc">ลูกค้าต่อเนื่องที่ลดงบ/กำไรหดลง</div>
+                <div class="gp-bucket-val txt-warning" id="b-val-con">฿0</div>
+                <div class="gp-bucket-count" id="b-cnt-con">0 เจ้า</div>
+            </div>
+            <div class="gp-bucket-card" id="bucket-churn" onclick="selectGpBucket('Churned')">
+                <div class="gp-bucket-label"><span>🚨 Churned / Paused</span></div>
+                <div class="gp-bucket-desc">งวดก่อนรัน แต่งวดนี้ยอดเป็น 0</div>
+                <div class="gp-bucket-val txt-red" id="b-val-churn">฿0</div>
+                <div class="gp-bucket-count" id="b-cnt-churn">0 เจ้า</div>
+            </div>
+        </div>
+
+        <!-- Top 5 Gainers & Top 5 Losers -->
+        <div class="movers-grid">
+            <div class="mover-box">
+                <div class="mover-box-header gainer">
+                    <span>🟢 Top 5 GP Gainers (ลูกค้าที่ดึงกำไรขึ้นสูงสุด)</span>
+                    <span style="font-size: 11px; font-weight: 500;">คลิกแถวเพื่อกรองลูกค้า</span>
+                </div>
+                <table class="mover-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 30%">Client (BD)</th>
+                            <th style="width: 24%">สาเหตุ</th>
+                            <th style="width: 23%">GP งวดก่อน → งวดนี้</th>
+                            <th style="width: 23%; text-align: right;">GP เพิ่มขึ้น</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topGainersBody"></tbody>
+                </table>
+            </div>
+            <div class="mover-box">
+                <div class="mover-box-header loser">
+                    <span>🔴 Top 5 GP Losers (ตัวการที่ทำให้กำไรหายสูงสุด)</span>
+                    <span style="font-size: 11px; font-weight: 500;">คลิกแถวเพื่อกรองลูกค้า</span>
+                </div>
+                <table class="mover-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 30%">Client (BD)</th>
+                            <th style="width: 24%">สาเหตุ</th>
+                            <th style="width: 23%">GP งวดก่อน → งวดนี้</th>
+                            <th style="width: 23%; text-align: right;">GP ลดลง</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topLosersBody"></tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     <div class="chart-row row-3-cols">
@@ -236,24 +360,28 @@
     </div>
 
     <!-- ตาราง Consolidated Client Summary -->
-    <div class="chart-row row-1-col">
+    <div class="chart-row row-1-col" id="consolidated-summary-section">
         <div class="chart-card" style="min-height: 480px;">
             <div class="chart-header">
-                <h3 class="chart-title">🏢 Consolidated Client Summary (Click Row to Filter Client)</h3>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <h3 class="chart-title">🏢 Consolidated Client Summary (Click Row to Filter Client)</h3>
+                    <span id="summary-bucket-badge" class="active-bucket-banner" style="display: none;"></span>
+                </div>
                 <button class="btn-toggle" onclick="exportConsolidatedSummaryTable()">📥 Export CSV</button>
             </div>
             <div class="table-container">
                 <table id="summaryTable">
                     <thead>
                         <tr>
-                            <th style="width: 12%">BD Team</th>
-                            <th style="width: 16%">Client Name</th>
+                            <th style="width: 11%">BD Team</th>
+                            <th style="width: 15%">Client Name</th>
                             <th id="th-sum-lifecycle" style="width: 11%; display: none;">Lifecycle</th>
-                            <th class="sortable" onclick="handleSumSort('camps')" style="width: 10%; cursor: pointer;">Camps <span id="sort-sum-camps"></span></th>
+                            <th class="sortable" onclick="handleSumSort('camps')" style="width: 9%; cursor: pointer;">Camps <span id="sort-sum-camps"></span></th>
                             <th class="sortable" onclick="handleSumSort('budget')" style="width: 14%; cursor: pointer;">Gross Budget <span id="sort-sum-budget">🔽</span></th>
                             <th style="width: 12%">Est. Markup</th>
                             <th class="sortable" onclick="handleSumSort('totalP')" style="width: 13%; cursor: pointer;">Total Profit <span id="sort-sum-totalP"></span></th>
-                            <th style="width: 12%">Profit/Camp</th>
+                            <th id="th-sum-gpDiff" class="sortable" onclick="handleSumSort('gpDiff')" style="width: 13%; display: none; cursor: pointer;">GP Change (฿) <span id="sort-sum-gpDiff"></span></th>
+                            <th style="width: 11%">Profit/Camp</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -350,6 +478,7 @@
     let clientFirstDateMap = {};
     let globalClientLifecycleMap = {};
     let isCompareMode = false;
+    let activeGpBucket = null; // ✨ ตะกร้า GP Bridge ที่คลิกเลือกกรองอยู่
 
     let trendMode = 'count'; let funnelMode = 'count'; let bdProfitMode = 'count'; let profitTypeMode = 'count'; let platformMode = 'count';
     
@@ -389,6 +518,7 @@
         let currStr = isCurrency ? '฿' + fmt(curr) : fmt(curr);
         if (!isCompareMode) return currStr;
         if (prev === 0 && curr > 0) return `${currStr} <span class="txt-green" style="font-size: 11px;">(NEW)</span>`;
+        if (prev > 0 && curr === 0) return `${currStr} <br><span class="txt-red" style="font-size: 11px;">(▼ -100% | ก่อนหน้า: ${isCurrency ? '฿' : ''}${fmt(prev)})</span>`;
         if (prev === 0 && curr === 0) return `${currStr} <span class="txt-neutral" style="font-size: 11px;">(0%)</span>`;
         
         let diff = curr - prev;
@@ -397,6 +527,13 @@
         if (pct > 0) return `${currStr} <br><span class="txt-green" style="font-size: 11.5px;">(▲ +${pct.toFixed(1)}%)</span>`;
         if (pct < 0) return `${currStr} <br><span class="txt-red" style="font-size: 11.5px;">(▼ ${pct.toFixed(1)}%)</span>`;
         return `${currStr} <br><span class="txt-neutral" style="font-size: 11.5px;">(0.0%)</span>`;
+    }
+
+    function formatSignedCurrency(val, fmt) {
+        let rounded = Math.round(val);
+        if (rounded > 0) return `<span class="txt-green"><b>+฿${fmt(rounded)}</b></span>`;
+        if (rounded < 0) return `<span class="txt-red"><b>-฿${fmt(Math.abs(rounded))}</b></span>`;
+        return `<span class="txt-neutral">฿0</span>`;
     }
 
     function formatKpiSub(curr, prev, isCurrency = true, isRate = false) {
@@ -437,6 +574,73 @@
         return new Date(year, month, day);
     }
 
+    const formatToInputDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+    /* ✨ ปุ่มลัดตั้งช่วงเวลาเปรียบเทียบอัตโนมัติ MoM / QoQ / HoH */
+    function clearPresetHighlight() {
+        document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
+    }
+
+    function ensureYearsIncluded(yearsArr) {
+        let changed = false;
+        const isAllSelected = (filterConfig.year.selected.length === filterConfig.year.allValues.length);
+        if (!isAllSelected) {
+            yearsArr.forEach(yrStr => {
+                if (filterConfig.year.allValues.includes(yrStr) && !filterConfig.year.selected.includes(yrStr)) {
+                    filterConfig.year.selected.push(yrStr);
+                    changed = true;
+                }
+            });
+            if (changed) {
+                document.querySelectorAll('.chk-year').forEach(cb => {
+                    cb.checked = filterConfig.year.selected.includes(cb.value);
+                });
+                const allCb = document.getElementById('all-year');
+                if (allCb) allCb.checked = (filterConfig.year.selected.length === filterConfig.year.allValues.length);
+                updateFilterHeader('year');
+            }
+        }
+    }
+
+    function applyPeriodPreset(mode) {
+        clearPresetHighlight();
+        let anchorStr = document.getElementById('filter-start-date').value;
+        let anchor = anchorStr ? new Date(parseInt(anchorStr.split('-')[0]), parseInt(anchorStr.split('-')[1]) - 1, 1) : new Date();
+        let yr = anchor.getFullYear();
+        let mo = anchor.getMonth();
+
+        let cStart, cEnd, pStart, pEnd;
+        if (mode === 'MoM') {
+            cStart = new Date(yr, mo, 1);
+            cEnd = new Date(yr, mo + 1, 0);
+            pStart = new Date(yr, mo - 1, 1);
+            pEnd = new Date(yr, mo, 0);
+            document.getElementById('preset-mom').classList.add('active');
+        } else if (mode === 'QoQ') {
+            let qStartMonth = Math.floor(mo / 3) * 3;
+            cStart = new Date(yr, qStartMonth, 1);
+            cEnd = new Date(yr, qStartMonth + 3, 0);
+            pStart = new Date(yr, qStartMonth - 3, 1);
+            pEnd = new Date(yr, qStartMonth, 0);
+            document.getElementById('preset-qoq').classList.add('active');
+        } else if (mode === 'HoH') {
+            let hStartMonth = mo < 6 ? 0 : 6;
+            cStart = new Date(yr, hStartMonth, 1);
+            cEnd = new Date(yr, hStartMonth + 6, 0);
+            pStart = new Date(yr, hStartMonth - 6, 1);
+            pEnd = new Date(yr, hStartMonth, 0);
+            document.getElementById('preset-hoh').classList.add('active');
+        }
+
+        document.getElementById('filter-start-date').value = formatToInputDate(cStart);
+        document.getElementById('filter-end-date').value = formatToInputDate(cEnd);
+        document.getElementById('filter-compare-start-date').value = formatToInputDate(pStart);
+        document.getElementById('filter-compare-end-date').value = formatToInputDate(pEnd);
+
+        ensureYearsIncluded([String(cStart.getFullYear()), String(pStart.getFullYear())]);
+        updateDashboard();
+    }
+
     function toggleCompareMode() {
         isCompareMode = !isCompareMode;
         const btn = document.getElementById('btnCompareMode');
@@ -446,6 +650,8 @@
         } else {
             btn.classList.remove('active');
             btn.innerText = '🆚 Compare Mode: OFF';
+            activeGpBucket = null;
+            if (sortSumCol === 'gpDiff') { sortSumCol = 'budget'; sortSumDesc = true; }
         }
         syncCompareVisibility();
         updateDashboard();
@@ -453,15 +659,18 @@
 
     function syncCompareVisibility() {
         const showStyle = isCompareMode ? '' : 'none';
+        document.getElementById('wrap-compare-presets').style.display = showStyle;
         document.getElementById('wrap-compare-start').style.display = showStyle;
         document.getElementById('wrap-compare-end').style.display = showStyle;
         document.getElementById('wrap-lifecycle').style.display = showStyle;
         document.getElementById('wrap-alert').style.display = showStyle;
+        document.getElementById('gp-bridge-section').style.display = isCompareMode ? 'block' : 'none';
 
         document.getElementById('th-bd-new').style.display = showStyle;
         document.getElementById('th-bd-react').style.display = showStyle;
         document.getElementById('th-bd-reg').style.display = showStyle;
         document.getElementById('th-sum-lifecycle').style.display = showStyle;
+        document.getElementById('th-sum-gpDiff').style.display = showStyle;
 
         const dRow = document.getElementById('doughnut-row');
         const lCard = document.getElementById('card-lifecycle');
@@ -471,6 +680,60 @@
         } else {
             dRow.className = 'chart-row row-2-cols';
             lCard.style.display = 'none';
+        }
+        syncBucketHighlightUI();
+    }
+
+    function selectGpBucket(bucketName) {
+        if (!isCompareMode) return;
+        if (activeGpBucket === bucketName || bucketName === null) {
+            activeGpBucket = null;
+        } else {
+            activeGpBucket = bucketName;
+            if (bucketName === 'Churned' || bucketName === 'Contraction') {
+                sortSumCol = 'gpDiff'; sortSumDesc = false;
+            } else {
+                sortSumCol = 'gpDiff'; sortSumDesc = true;
+            }
+        }
+        syncBucketHighlightUI();
+        updateDashboard();
+        if (activeGpBucket) {
+            document.getElementById('consolidated-summary-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    function syncBucketHighlightUI() {
+        const mapIds = {
+            'True New': 'bucket-new',
+            'Reactivated': 'bucket-react',
+            'Expansion': 'bucket-exp',
+            'Contraction': 'bucket-con',
+            'Churned': 'bucket-churn'
+        };
+        const mapLabels = {
+            'True New': '✨ True New (ลูกค้าใหม่)',
+            'Reactivated': '🔄 Reactivated (ลูกค้าคัมแบ็ก)',
+            'Expansion': '📈 Expansion (อัดงบเพิ่ม)',
+            'Contraction': '📉 Contraction (ลดงบ/กำไรหด)',
+            'Churned': '🚨 Churned / Paused (พักรัน/ยอดเป็น 0)'
+        };
+        Object.keys(mapIds).forEach(k => {
+            const el = document.getElementById(mapIds[k]);
+            if (el) {
+                if (activeGpBucket === k) el.classList.add('active');
+                else el.classList.remove('active');
+            }
+        });
+        const clearBtn = document.getElementById('btnClearBucketFilter');
+        const badge = document.getElementById('summary-bucket-badge');
+        if (isCompareMode && activeGpBucket) {
+            clearBtn.style.display = 'inline-block';
+            badge.style.display = 'inline-flex';
+            badge.innerHTML = `กำลังกรองตะกร้า: ${mapLabels[activeGpBucket]} <span style="cursor:pointer; margin-left:4px; text-decoration:underline;" onclick="selectGpBucket(null)">[ล้าง]</span>`;
+        } else {
+            clearBtn.style.display = 'none';
+            badge.style.display = 'none';
         }
     }
 
@@ -482,7 +745,7 @@
 
         parsedTH.shift(); parsedHOC.shift();
         
-        /* ✨ V5.20 Strict Active Data Gate: ต้องมี Start Date ที่ถูกต้อง และมียอด Actual Spend > 0 เท่านั้น + สกัด Year จาก Start Date อัตโนมัติ */
+        /* Strict Active Data Gate: ต้องมี Start Date ที่ถูกต้อง และมียอด Actual Spend > 0 เท่านั้น + สกัด Year จาก Start Date อัตโนมัติ */
         parsedTH.forEach(row => {
             if (!row[4] || row[4].includes('#N/A') || row[4].toString().trim() === '') return;
             let startObj = parseCustomDate(row[9]);
@@ -554,11 +817,12 @@
         let defEnd = new Date(currentYear, currentMonth + 1, 0);
         let compStart = new Date(currentYear, currentMonth - 1, 1);
         let compEnd = new Date(currentYear, currentMonth, 0);
-        const formatToInput = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-        document.getElementById('filter-start-date').value = formatToInput(defStart);
-        document.getElementById('filter-end-date').value = formatToInput(defEnd);
-        document.getElementById('filter-compare-start-date').value = formatToInput(compStart);
-        document.getElementById('filter-compare-end-date').value = formatToInput(compEnd);
+        document.getElementById('filter-start-date').value = formatToInputDate(defStart);
+        document.getElementById('filter-end-date').value = formatToInputDate(defEnd);
+        document.getElementById('filter-compare-start-date').value = formatToInputDate(compStart);
+        document.getElementById('filter-compare-end-date').value = formatToInputDate(compEnd);
+        clearPresetHighlight();
+        document.getElementById('preset-mom').classList.add('active');
     }
 
     const clientItemStyle = document.createElement('style');
@@ -622,6 +886,8 @@
         });
         let searchInp = document.getElementById('search-client'); if(searchInp) { searchInp.value = ''; filterClientList(searchInp); }
         let campSearchInp = document.getElementById('search-camp-table'); if(campSearchInp) { campSearchInp.value = ''; campSearchQuery = ''; }
+        activeGpBucket = null;
+        syncBucketHighlightUI();
         setDefaultDates(); updateDashboard();
     }
 
@@ -639,6 +905,29 @@
         if (rangeStart && dateObj < rangeStart) return false;
         if (rangeEnd && dateObj > rangeEnd) return false;
         return true;
+    }
+
+    function calcRowProfit(d) {
+        let mFee = d.grossBudget * 0.15;
+        let markup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
+        return mFee + markup;
+    }
+
+    function classifyClientMovementBucket(clientName, currGP, prevGP, startDateSelected) {
+        let firstDate = clientFirstDateMap[clientName];
+        if (prevGP === 0 && currGP > 0) {
+            if (firstDate && startDateSelected && firstDate >= startDateSelected) {
+                return 'True New';
+            }
+            return 'Reactivated';
+        }
+        if (prevGP > 0 && currGP === 0) {
+            return 'Churned';
+        }
+        if (currGP >= prevGP) {
+            return 'Expansion';
+        }
+        return 'Contraction';
     }
 
     function updateDashboard() {
@@ -766,6 +1055,24 @@
         document.getElementById('kpi-rate').innerText = cRate.toFixed(1) + "%";
         document.getElementById('kpi-rate-sub').innerHTML = formatKpiSub(cRate, pRate, false, true);
 
+        /* ✨ คำนวณ GP Bridge & Top Movers (รวมยอดต่อ Client เพื่อให้ผลรวม 5 ตะกร้าตรงกับ Net GP Change 100%) */
+        let clientBridgeMap = {};
+        if (isCompareMode) {
+            currentFilteredData.forEach(d => {
+                let cKey = d.client || 'Unknown';
+                if (!clientBridgeMap[cKey]) clientBridgeMap[cKey] = { client: cKey, bds: new Set(), currGP: 0, prevGP: 0 };
+                clientBridgeMap[cKey].currGP += calcRowProfit(d);
+                if (d.bd && d.bd !== 'Unknown') clientBridgeMap[cKey].bds.add(d.bd);
+            });
+            compareFilteredData.forEach(d => {
+                let cKey = d.client || 'Unknown';
+                if (!clientBridgeMap[cKey]) clientBridgeMap[cKey] = { client: cKey, bds: new Set(), currGP: 0, prevGP: 0 };
+                clientBridgeMap[cKey].prevGP += calcRowProfit(d);
+                if (d.bd && d.bd !== 'Unknown') clientBridgeMap[cKey].bds.add(d.bd);
+            });
+            renderGpBridgeAndMovers(clientBridgeMap, cTotalProfit - pTotalProfit, startDateSelected, fmt);
+        }
+
         drawPicChart(currentFilteredData); 
         drawBdTable(currentFilteredData, compareFilteredData, globalClientLifecycleMap, fmt); 
         drawFunnelRadar(currentFilteredData); 
@@ -782,8 +1089,113 @@
         drawPlatformTrend(currentFilteredData);
         
         prepareClientTableData(currentFilteredData, fmt);
-        prepareSummaryTableData(currentFilteredData, compareFilteredData, globalClientLifecycleMap, fmt);
+        prepareSummaryTableData(currentFilteredData, compareFilteredData, globalClientLifecycleMap, startDateSelected, fmt);
         prepareCampaignTableData(currentFilteredData, fmt);
+    }
+
+    /* ✨ ฟังก์ชันแสดงผล GP Bridge 5 ตะกร้า + Top 5 Gainers / Losers */
+    function renderGpBridgeAndMovers(clientBridgeMap, netGpDiff, startDateSelected, fmt) {
+        const buckets = {
+            'True New': { diff: 0, count: 0 },
+            'Reactivated': { diff: 0, count: 0 },
+            'Expansion': { diff: 0, count: 0 },
+            'Contraction': { diff: 0, count: 0 },
+            'Churned': { diff: 0, count: 0 }
+        };
+
+        const moverItems = [];
+        Object.values(clientBridgeMap).forEach(entry => {
+            let diff = entry.currGP - entry.prevGP;
+            let bType = classifyClientMovementBucket(entry.client, entry.currGP, entry.prevGP, startDateSelected);
+            entry.bucket = bType;
+            entry.diff = diff;
+
+            buckets[bType].diff += diff;
+            if (entry.client !== 'Unknown') {
+                buckets[bType].count += 1;
+                moverItems.push({
+                    client: entry.client,
+                    bdStr: [...entry.bds].join(', ') || '-',
+                    bucket: bType,
+                    currGP: entry.currGP,
+                    prevGP: entry.prevGP,
+                    diff: diff
+                });
+            }
+        });
+
+        const fmtBucketVal = (v) => {
+            let r = Math.round(v);
+            if (r > 0) return `+฿${fmt(r)}`;
+            if (r < 0) return `-฿${fmt(Math.abs(r))}`;
+            return `฿0`;
+        };
+
+        const netPill = document.getElementById('gp-bridge-net-pill');
+        let rNet = Math.round(netGpDiff);
+        if (rNet > 0) {
+            netPill.innerHTML = `Net GP Change: <span class="txt-green">▲ +฿${fmt(rNet)}</span>`;
+        } else if (rNet < 0) {
+            netPill.innerHTML = `Net GP Change: <span class="txt-red">▼ -฿${fmt(Math.abs(rNet))}</span>`;
+        } else {
+            netPill.innerHTML = `Net GP Change: <span class="txt-neutral">฿0</span>`;
+        }
+
+        document.getElementById('b-val-new').innerText = fmtBucketVal(buckets['True New'].diff);
+        document.getElementById('b-cnt-new').innerText = `${buckets['True New'].count} เจ้า`;
+
+        document.getElementById('b-val-react').innerText = fmtBucketVal(buckets['Reactivated'].diff);
+        document.getElementById('b-cnt-react').innerText = `${buckets['Reactivated'].count} เจ้า`;
+
+        document.getElementById('b-val-exp').innerText = fmtBucketVal(buckets['Expansion'].diff);
+        document.getElementById('b-cnt-exp').innerText = `${buckets['Expansion'].count} เจ้า`;
+
+        document.getElementById('b-val-con').innerText = fmtBucketVal(buckets['Contraction'].diff);
+        document.getElementById('b-cnt-con').innerText = `${buckets['Contraction'].count} เจ้า`;
+
+        document.getElementById('b-val-churn').innerText = fmtBucketVal(buckets['Churned'].diff);
+        document.getElementById('b-cnt-churn').innerText = `${buckets['Churned'].count} เจ้า`;
+
+        const reasonBadgeMap = {
+            'True New': '<span class="mover-tag" style="background:#dcfce7; color:#166534;">✨ ลูกค้าใหม่</span>',
+            'Reactivated': '<span class="mover-tag" style="background:#fef3c7; color:#92400e;">🔄 คัมแบ็ก</span>',
+            'Expansion': '<span class="mover-tag" style="background:#dbeafe; color:#1e40af;">📈 อัดงบเพิ่ม</span>',
+            'Contraction': '<span class="mover-tag" style="background:#ffedd5; color:#9a3412;">📉 ลดงบ/กำไรหด</span>',
+            'Churned': '<span class="mover-tag" style="background:#fee2e2; color:#991b1b;">🚨 หยุดรัน (฿0)</span>'
+        };
+
+        const gainers = moverItems.filter(m => Math.round(m.diff) > 0).sort((a, b) => b.diff - a.diff).slice(0, 5);
+        const losers = moverItems.filter(m => Math.round(m.diff) < 0).sort((a, b) => a.diff - b.diff).slice(0, 5);
+
+        const gBody = document.getElementById('topGainersBody');
+        if (gainers.length === 0) {
+            gBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:16px;">ไม่มีรายการลูกค้าที่กำไรเพิ่มขึ้นในช่วงนี้</td></tr>`;
+        } else {
+            gBody.innerHTML = gainers.map(g => {
+                let safeClient = g.client.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+                return `<tr class="clickable-row" onclick="applyCrossFilter('client', '${safeClient}')">
+                    <td><b>${g.client}</b><br><span style="font-size:11px; color:var(--text-muted);">${g.bdStr}</span></td>
+                    <td>${reasonBadgeMap[g.bucket] || g.bucket}</td>
+                    <td style="font-size:11.5px; color:var(--text-muted);">฿${fmt(g.prevGP)} → <b>฿${fmt(g.currGP)}</b></td>
+                    <td style="text-align:right;"><b class="txt-green">+฿${fmt(g.diff)}</b></td>
+                </tr>`;
+            }).join('');
+        }
+
+        const lBody = document.getElementById('topLosersBody');
+        if (losers.length === 0) {
+            lBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:16px;">ไม่มีรายการลูกค้าที่กำไรลดลงในช่วงนี้</td></tr>`;
+        } else {
+            lBody.innerHTML = losers.map(l => {
+                let safeClient = l.client.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+                return `<tr class="clickable-row" onclick="applyCrossFilter('client', '${safeClient}')">
+                    <td><b>${l.client}</b><br><span style="font-size:11px; color:var(--text-muted);">${l.bdStr}</span></td>
+                    <td>${reasonBadgeMap[l.bucket] || l.bucket}</td>
+                    <td style="font-size:11.5px; color:var(--text-muted);">฿${fmt(l.prevGP)} → <b>฿${fmt(l.currGP)}</b></td>
+                    <td style="text-align:right;"><b class="txt-red">-฿${fmt(Math.abs(l.diff))}</b></td>
+                </tr>`;
+            }).join('');
+        }
     }
 
     /* --- ตาราง Ad Account Breakdown --- */
@@ -850,7 +1262,7 @@
     
     function changeClientPage(step) { const totalPages = Math.ceil(clientTableDataList.length / clientRowsPerPage) || 1; currentClientPage = Math.max(1, Math.min(currentClientPage + step, totalPages)); renderClientTablePage((n) => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(n)); }
 
-    /* --- ตาราง Consolidated Client Summary --- */
+    /* --- ตาราง Consolidated Client Summary (รองรับการแสดงลูกค้า Churned เมื่อคลิกตะกร้า GP) --- */
     function handleSumSort(col) {
         if (sortSumCol === col) { sortSumDesc = !sortSumDesc; } else { sortSumCol = col; sortSumDesc = true; }
         applySummarySort(); updateSummarySortIcons(); currentSummaryPage = 1;
@@ -861,6 +1273,8 @@
         document.getElementById('sort-sum-camps').innerText = sortSumCol === 'camps' ? (sortSumDesc ? '🔽' : '🔼') : '';
         document.getElementById('sort-sum-budget').innerText = sortSumCol === 'budget' ? (sortSumDesc ? '🔽' : '🔼') : '';
         document.getElementById('sort-sum-totalP').innerText = sortSumCol === 'totalP' ? (sortSumDesc ? '🔽' : '🔼') : '';
+        const gpDiffIcon = document.getElementById('sort-sum-gpDiff');
+        if (gpDiffIcon) gpDiffIcon.innerText = sortSumCol === 'gpDiff' ? (sortSumDesc ? '🔽' : '🔼') : '';
     }
 
     function applySummarySort() {
@@ -872,8 +1286,9 @@
         });
     }
 
-    function prepareSummaryTableData(currData, compData, clientLifecycleMap, fmt) {
+    function prepareSummaryTableData(currData, compData, clientLifecycleMap, startDateSelected, fmt) {
         const cStats = {}, pStats = {};
+        const clientTotalsCurr = {}, clientTotalsPrev = {};
         
         currData.forEach(d => {
             if (d.bd === 'Unknown' || d.client === 'Unknown') return;
@@ -882,67 +1297,101 @@
             cStats[key].camps++; cStats[key].budget += d.grossBudget;
             let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
             cStats[key].markup += currentMarkup;
-            let mFee = d.grossBudget * 0.15;
-            cStats[key].totalP += (mFee + currentMarkup);
+            let rowP = (d.grossBudget * 0.15) + currentMarkup;
+            cStats[key].totalP += rowP;
+            clientTotalsCurr[d.client] = (clientTotalsCurr[d.client] || 0) + rowP;
         });
 
         if (isCompareMode) {
             compData.forEach(d => {
                 if (d.bd === 'Unknown' || d.client === 'Unknown') return;
                 const key = `${d.bd} || ${d.client}`;
-                if (!pStats[key]) pStats[key] = { camps: 0, budget: 0, markup: 0, totalP: 0 };
+                if (!pStats[key]) pStats[key] = { bd: d.bd, client: d.client, camps: 0, budget: 0, markup: 0, totalP: 0 };
                 pStats[key].camps++; pStats[key].budget += d.grossBudget;
                 let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
                 pStats[key].markup += currentMarkup;
-                let mFee = d.grossBudget * 0.15;
-                pStats[key].totalP += (mFee + currentMarkup);
+                let rowP = (d.grossBudget * 0.15) + currentMarkup;
+                pStats[key].totalP += rowP;
+                clientTotalsPrev[d.client] = (clientTotalsPrev[d.client] || 0) + rowP;
             });
         }
 
-        clientSummaryDataList = Object.keys(cStats).map(key => {
-            let item = cStats[key]; 
+        // หากเปิด Compare Mode ให้รวมลูกค้าที่เคยรันงวดก่อนแต่งวดนี้เป็น 0 (Churned) เข้ามาด้วยเมื่อกรองตะกร้า Churned หรือเลือกเจาะรายชื่อลูกค้า
+        const includeChurnedRows = isCompareMode && (activeGpBucket === 'Churned' || filterConfig.client.selected.length === 1);
+        const allKeys = includeChurnedRows
+            ? [...new Set([...Object.keys(cStats), ...Object.keys(pStats)])]
+            : Object.keys(cStats);
+
+        let list = allKeys.map(key => {
+            let baseInfo = cStats[key] || { bd: pStats[key].bd, client: pStats[key].client, camps: 0, budget: 0, markup: 0, totalP: 0 };
+            let item = { ...baseInfo };
             let prev = pStats[key] || { camps: 0, budget: 0, markup: 0, totalP: 0 };
 
             item.profitPerCamp = item.camps > 0 ? (item.totalP / item.camps) : 0; 
             let prevProfitPerCamp = prev.camps > 0 ? (prev.totalP / prev.camps) : 0;
+            item.gpDiff = item.totalP - prev.totalP;
 
-            let lifecycleType = clientLifecycleMap[item.client] || 'Regular';
-            item.lifecycleRaw = lifecycleType;
-            if (lifecycleType === 'True New') item.lifecycleBadge = '<span class="txt-green" style="font-weight:600;">✨ New</span>';
-            else if (lifecycleType === 'Reactivated') item.lifecycleBadge = '<span class="txt-warning" style="font-weight:600;">🔄 Reactivated</span>';
-            else item.lifecycleBadge = '<span class="txt-primary" style="font-weight:600;">⭐ Regular</span>';
+            let cOverallGP = clientTotalsCurr[item.client] || 0;
+            let pOverallGP = clientTotalsPrev[item.client] || 0;
+            item.movementBucket = isCompareMode
+                ? classifyClientMovementBucket(item.client, cOverallGP, pOverallGP, startDateSelected)
+                : 'Regular';
+
+            if (item.movementBucket === 'Churned') {
+                item.lifecycleRaw = 'Churned / Paused';
+                item.lifecycleBadge = '<span class="txt-red" style="font-weight:600;">🚨 Paused (฿0)</span>';
+            } else {
+                let lifecycleType = clientLifecycleMap[item.client] || 'Regular';
+                item.lifecycleRaw = lifecycleType;
+                if (lifecycleType === 'True New') item.lifecycleBadge = '<span class="txt-green" style="font-weight:600;">✨ New</span>';
+                else if (lifecycleType === 'Reactivated') item.lifecycleBadge = '<span class="txt-warning" style="font-weight:600;">🔄 Reactivated</span>';
+                else item.lifecycleBadge = '<span class="txt-primary" style="font-weight:600;">⭐ Regular</span>';
+            }
             
             item.campsStr = formatValueWithPct(item.camps, prev.camps, false, fmt);
             item.budgetStr = formatValueWithPct(item.budget, prev.budget, true, fmt);
             item.markupStr = formatValueWithPct(item.markup, prev.markup, true, fmt);
             item.totalPStr = formatValueWithPct(item.totalP, prev.totalP, true, fmt);
+            item.gpDiffStr = formatSignedCurrency(item.gpDiff, fmt);
             item.profitPerCampStr = formatValueWithPct(item.profitPerCamp, prevProfitPerCamp, true, fmt);
 
             return item;
         });
+
+        if (isCompareMode && activeGpBucket) {
+            list = list.filter(it => it.movementBucket === activeGpBucket);
+        }
+
+        clientSummaryDataList = list;
         applySummarySort(); updateSummarySortIcons(); currentSummaryPage = 1; renderSummaryTablePage(fmt);
     }
 
     function renderSummaryTablePage(fmt) {
         const tbody = document.querySelector('#summaryTable tbody'); let html = '';
-        const showLifecycleStyle = isCompareMode ? '' : 'display: none;';
+        const showCompareStyle = isCompareMode ? '' : 'display: none;';
         const start = (currentSummaryPage - 1) * summaryRowsPerPage; const paginatedItems = clientSummaryDataList.slice(start, start + summaryRowsPerPage);
-        paginatedItems.forEach(item => { 
-            let safeClient = item.client.replace(/'/g, "\\'").replace(/"/g, "&quot;");
-            html += `<tr class="clickable-row" onclick="applyCrossFilter('client', '${safeClient}')">
-                <td>${item.bd}</td>
-                <td>${item.client}</td>
-                <td style="${showLifecycleStyle}">${item.lifecycleBadge}</td>
-                <td>${item.campsStr}</td>
-                <td>${item.budgetStr}</td>
-                <td>${item.markupStr}</td>
-                <td>${item.totalPStr}</td>
-                <td>${item.profitPerCampStr}</td>
-            </tr>`; 
-        });
+        if (paginatedItems.length === 0) {
+            let colSpanCount = isCompareMode ? 9 : 7;
+            html = `<tr><td colspan="${colSpanCount}" style="text-align:center; color:var(--text-muted); padding:24px;">ไม่พบรายการลูกค้าตามเงื่อนไขที่เลือก</td></tr>`;
+        } else {
+            paginatedItems.forEach(item => { 
+                let safeClient = item.client.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+                html += `<tr class="clickable-row" onclick="applyCrossFilter('client', '${safeClient}')">
+                    <td>${item.bd}</td>
+                    <td><b>${item.client}</b></td>
+                    <td style="${showCompareStyle}">${item.lifecycleBadge}</td>
+                    <td>${item.campsStr}</td>
+                    <td>${item.budgetStr}</td>
+                    <td>${item.markupStr}</td>
+                    <td>${item.totalPStr}</td>
+                    <td style="${showCompareStyle}">${item.gpDiffStr}</td>
+                    <td>${item.profitPerCampStr}</td>
+                </tr>`; 
+            });
+        }
         tbody.innerHTML = html;
         const totalPages = Math.ceil(clientSummaryDataList.length / summaryRowsPerPage) || 1;
-        document.getElementById('summaryPageInfo').innerText = `Page ${currentSummaryPage} of ${totalPages}`;
+        document.getElementById('summaryPageInfo').innerText = `Page ${currentSummaryPage} of ${totalPages} (${clientSummaryDataList.length} Rows)`;
         document.getElementById('btnPrevSumPage').disabled = currentSummaryPage === 1; document.getElementById('btnNextSumPage').disabled = currentSummaryPage === totalPages;
     }
     
@@ -1295,9 +1744,9 @@
 
     function exportConsolidatedSummaryTable() {
         if (isCompareMode) {
-            const headers = ["BD Team", "Client Name", "Lifecycle", "Camps", "Gross Budget (THB)", "Est. Markup (THB)", "Total Profit (THB)", "Profit/Camp (THB)"];
+            const headers = ["BD Team", "Client Name", "Lifecycle / Status", "GP Movement Bucket", "Camps", "Gross Budget (THB)", "Est. Markup (THB)", "Total Profit (THB)", "GP Change (THB)", "Profit/Camp (THB)"];
             const rows = clientSummaryDataList.map(item => [
-                item.bd, item.client, item.lifecycleRaw, item.camps, Math.round(item.budget), Math.round(item.markup), Math.round(item.totalP), Math.round(item.profitPerCamp)
+                item.bd, item.client, item.lifecycleRaw, item.movementBucket, item.camps, Math.round(item.budget), Math.round(item.markup), Math.round(item.totalP), Math.round(item.gpDiff), Math.round(item.profitPerCamp)
             ]);
             exportToCSV(`Consolidated_Client_Summary_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
         } else {
