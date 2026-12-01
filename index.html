@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ad Optimization Performance Dashboard V5.19</title>
+    <title>Ad Optimization Performance Dashboard V5.20</title>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Chart.js DataLabels Plugin -->
@@ -109,11 +109,11 @@
 
     <div id="loading-screen">
         <div class="spinner"></div>
-        <h2 id="loading-text" style="margin-top: 20px; color: #1e293b;">กำลังโหลดและประมวลผลข้อมูล (V5.19)...</h2>
+        <h2 id="loading-text" style="margin-top: 20px; color: #1e293b;">กำลังโหลดและประมวลผลข้อมูล (V5.20)...</h2>
     </div>
 
     <div class="header-container">
-        <h1>📊 Ad Optimization Team Performance (V5.19)</h1>
+        <h1>📊 Ad Optimization Team Performance (V5.20)</h1>
         <div class="header-actions">
             <button class="btn-compare-toggle" id="btnCompareMode" onclick="toggleCompareMode()">🆚 Compare Mode: OFF</button>
             <button class="btn-toggle btn-toggle-alt" onclick="resetAllFilters()">↺ Reset All Filters</button>
@@ -267,7 +267,7 @@
         </div>
     </div>
 
-    <!-- ✨ ตารางใหม่ V5.19: Campaign-Level Detail Breakdown -->
+    <!-- ตาราง Campaign-Level Detail Breakdown -->
     <div class="chart-row row-1-col">
         <div class="chart-card" style="min-height: 500px;">
             <div class="chart-header">
@@ -349,7 +349,7 @@
     let rawData = []; let currentFilteredData = []; let compareFilteredData = []; let charts = {};
     let clientFirstDateMap = {};
     let globalClientLifecycleMap = {};
-    let isCompareMode = false; // ✨ ค่าเริ่มต้นปิดโหมดเปรียบเทียบ
+    let isCompareMode = false;
 
     let trendMode = 'count'; let funnelMode = 'count'; let bdProfitMode = 'count'; let profitTypeMode = 'count'; let platformMode = 'count';
     
@@ -359,7 +359,6 @@
     let clientSummaryDataList = []; let currentSummaryPage = 1; const summaryRowsPerPage = 10;
     let sortSumCol = 'budget'; let sortSumDesc = true;
 
-    // ✨ ตัวแปรสำหรับตาราง Campaign-Level Detail Breakdown
     let campaignTableDataList = []; let currentCampPage = 1; const campRowsPerPage = 10;
     let sortCampCol = 'budget'; let sortCampDesc = true;
     let campSearchQuery = '';
@@ -438,7 +437,6 @@
         return new Date(year, month, day);
     }
 
-    /* ✨ สวิตช์เปิด-ปิดโหมด Compare */
     function toggleCompareMode() {
         isCompareMode = !isCompareMode;
         const btn = document.getElementById('btnCompareMode');
@@ -484,38 +482,52 @@
 
         parsedTH.shift(); parsedHOC.shift();
         
+        /* ✨ V5.20 Strict Active Data Gate: ต้องมี Start Date ที่ถูกต้อง และมียอด Actual Spend > 0 เท่านั้น + สกัด Year จาก Start Date อัตโนมัติ */
         parsedTH.forEach(row => {
             if (!row[4] || row[4].includes('#N/A') || row[4].toString().trim() === '') return;
+            let startObj = parseCustomDate(row[9]);
+            let spendVal = cleanNumber(row[37]);
+            if (!startObj || spendVal <= 0) return;
+
             let netBudget = cleanNumber(row[11]);
             let optRate = cleanPercent(row[13]); 
             
             rawData.push({ 
                 campId: cleanText(row[4]),
-                team: 'TH', year: cleanText(row[50]), month: cleanText(row[51]), bd: cleanText(row[53]), 
+                team: 'TH',
+                year: String(startObj.getFullYear()),
+                month: cleanText(row[51]), bd: cleanText(row[53]), 
                 client: cleanText(row[60]), adAccount: cleanText(row[52]), funnel: cleanText(row[59]), 
                 platform: standardizePlatform(row[7]), content: cleanContentType(row[0]), pic: cleanText(row[1]), 
-                budget: netBudget, grossBudget: netBudget / 0.85, spend: cleanNumber(row[37]), 
+                budget: netBudget, grossBudget: netBudget / 0.85, spend: spendVal, 
                 profitType: optRate === 0 ? 'Transparent' : 'Profitable', 
                 profitRateOpt: optRate, datePacing: cleanPercent(row[21]),
                 startDateStr: cleanText(row[9]), endDateStr: cleanText(row[10]),
-                startDateObj: parseCustomDate(row[9]), endDateObj: parseCustomDate(row[10])
+                startDateObj: startObj, endDateObj: parseCustomDate(row[10])
             });
         });
+
         parsedHOC.forEach(row => {
             if (!row[5] || row[5].includes('#N/A') || row[5].toString().trim() === '') return;
+            let startObj = parseCustomDate(row[10]);
+            let spendVal = cleanNumber(row[37]);
+            if (!startObj || spendVal <= 0) return;
+
             let netBudget = cleanNumber(row[12]);
             let optRate = cleanPercent(row[16]); 
             
             rawData.push({ 
                 campId: cleanText(row[5]),
-                team: 'HOC', year: cleanText(row[1]), month: cleanText(row[38]), bd: cleanText(row[36]), 
+                team: 'HOC',
+                year: String(startObj.getFullYear()),
+                month: cleanText(row[38]), bd: cleanText(row[36]), 
                 client: cleanText(row[40]), adAccount: cleanText(row[35]), funnel: cleanText(row[39]), 
                 platform: standardizePlatform(row[8]), content: cleanContentType(row[0]), pic: cleanText(row[4]), 
-                budget: netBudget, grossBudget: netBudget / 0.85, spend: cleanNumber(row[37]), 
+                budget: netBudget, grossBudget: netBudget / 0.85, spend: spendVal, 
                 profitType: optRate === 0 ? 'Transparent' : 'Profitable', 
                 profitRateOpt: optRate, datePacing: cleanPercent(row[23]),
                 startDateStr: cleanText(row[10]), endDateStr: cleanText(row[11]),
-                startDateObj: parseCustomDate(row[10]), endDateObj: parseCustomDate(row[11])
+                startDateObj: startObj, endDateObj: parseCustomDate(row[11])
             });
         });
 
@@ -622,6 +634,13 @@
         updateFilterHeader(fid); updateDashboard();
     }
 
+    function checkStrictDateRange(dateObj, rangeStart, rangeEnd) {
+        if (!dateObj) return false;
+        if (rangeStart && dateObj < rangeStart) return false;
+        if (rangeEnd && dateObj > rangeEnd) return false;
+        return true;
+    }
+
     function updateDashboard() {
         let startVal = document.getElementById('filter-start-date').value; 
         let endVal = document.getElementById('filter-end-date').value;
@@ -639,8 +658,8 @@
             const currClientBudgets = {}, compClientBudgets = {};
             rawData.forEach(d => {
                 if (!d.client || d.client === 'Unknown') return;
-                let inCurr = (startDateSelected && endDateSelected && d.startDateObj) ? (d.startDateObj >= startDateSelected && d.startDateObj <= endDateSelected) : true;
-                let inComp = (compareStartSelected && compareEndSelected && d.startDateObj) ? (d.startDateObj >= compareStartSelected && d.startDateObj <= compareEndSelected) : true;
+                let inCurr = checkStrictDateRange(d.startDateObj, startDateSelected, endDateSelected);
+                let inComp = checkStrictDateRange(d.startDateObj, compareStartSelected, compareEndSelected);
                 
                 if (inCurr) currClientBudgets[d.client] = (currClientBudgets[d.client] || 0) + d.grossBudget;
                 if (inComp) compClientBudgets[d.client] = (compClientBudgets[d.client] || 0) + d.grossBudget;
@@ -690,16 +709,12 @@
         };
 
         currentFilteredData = rawData.filter(d => {
-            let dateMatch = true;
-            if (startDateSelected && endDateSelected && d.startDateObj) { dateMatch = (d.startDateObj >= startDateSelected && d.startDateObj <= endDateSelected); }
-            return dateMatch && matchesCommonFilters(d);
+            return checkStrictDateRange(d.startDateObj, startDateSelected, endDateSelected) && matchesCommonFilters(d);
         });
 
         if (isCompareMode) {
             compareFilteredData = rawData.filter(d => {
-                let dateMatch = true;
-                if (compareStartSelected && compareEndSelected && d.startDateObj) { dateMatch = (d.startDateObj >= compareStartSelected && d.startDateObj <= compareEndSelected); }
-                return dateMatch && matchesCommonFilters(d);
+                return checkStrictDateRange(d.startDateObj, compareStartSelected, compareEndSelected) && matchesCommonFilters(d);
             });
         } else {
             compareFilteredData = [];
@@ -933,7 +948,7 @@
     
     function changeSummaryPage(step) { const totalPages = Math.ceil(clientSummaryDataList.length / summaryRowsPerPage) || 1; currentSummaryPage = Math.max(1, Math.min(currentSummaryPage + step, totalPages)); renderSummaryTablePage((n) => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(n)); }
 
-    /* ✨ ตาราง Campaign-Level Detail Breakdown */
+    /* --- ตาราง Campaign-Level Detail Breakdown --- */
     function handleCampSearch(val) {
         campSearchQuery = val.trim().toLowerCase();
         prepareCampaignTableData(currentFilteredData, (n) => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(n));
