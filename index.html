@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ad Optimization Performance Dashboard V5.17 (Precision Format Edition)</title>
+    <title>Ad Optimization Performance Dashboard V5.19</title>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Chart.js DataLabels Plugin -->
@@ -12,9 +12,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --bg-color: #f1f5f9; --card-bg: #ffffff; --text-main: #0f172a; --text-muted: #475569; --border-color: #cbd5e1; --primary: #2563eb; --success: #059669; --danger: #dc2626; --warning: #d97706; --purple: #8b5cf6; }
+        :root { --bg-color: #f1f5f9; --card-bg: #ffffff; --text-main: #0f172a; --text-muted: #475569; --border-color: #cbd5e1; --primary: #2563eb; --success: #059669; --danger: #dc2626; --warning: #d97706; --purple: #7c3aed; }
         body { font-family: 'Inter', sans-serif; background-color: var(--bg-color); color: var(--text-main); margin: 0; padding: 20px 40px; }
-        .header-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
         h1 { font-size: 24px; margin: 0; color: var(--text-main); }
         
         .filter-container { display: flex; gap: 12px; background: var(--card-bg); padding: 15px 20px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 24px; flex-wrap: wrap; align-items: flex-end; }
@@ -34,14 +35,16 @@
         .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 24px; }
         .kpi-card { background: var(--card-bg); padding: 18px 20px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 4px solid var(--primary); transition: transform 0.2s;}
         .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .kpi-card:nth-child(4), .kpi-card:nth-child(5) { border-top-color: var(--purple); }
+        .kpi-card:nth-child(4), .kpi-card:nth-child(5) { border-top-color: #8b5cf6; }
         .kpi-card:nth-child(6), .kpi-card:nth-child(7), .kpi-card:nth-child(8) { border-top-color: var(--success); }
         .kpi-title { font-size: 12px; color: var(--text-muted); font-weight: 600; line-height: 1.3; }
         .kpi-value { font-size: 20px; font-weight: 700; margin-top: 6px; }
-        .kpi-sub { font-size: 11px; margin-top: 4px; font-weight: 600; line-height: 1.2; }
+        .kpi-sub { font-size: 11px; margin-top: 4px; font-weight: 600; line-height: 1.2; min-height: 0; }
 
         .txt-green { color: var(--success); }
         .txt-red { color: var(--danger); }
+        .txt-warning { color: var(--warning); }
+        .txt-primary { color: var(--primary); }
         .txt-neutral { color: var(--text-muted); }
         
         .chart-row { display: grid; gap: 20px; margin-bottom: 24px; }
@@ -49,7 +52,8 @@
         .row-2-cols { grid-template-columns: 1fr 1fr; }
         .row-1-col { grid-template-columns: 1fr; }
         .chart-card { background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-height: 350px; display: flex; flex-direction: column; }
-        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        .chart-header-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
         .chart-title { font-size: 15px; font-weight: 600; color: var(--text-main); margin: 0;}
         .chart-body { flex-grow: 1; position: relative; }
         canvas { max-height: 320px !important; cursor: pointer; }
@@ -61,11 +65,22 @@
         th.sortable:hover { background: #e2e8f0; color: var(--text-main); }
         tr.clickable-row { cursor: pointer; transition: background 0.2s; }
         tr.clickable-row:hover { background-color: #f1f5f9; }
+        .camp-id-badge { font-family: monospace; font-size: 12px; font-weight: 600; background: #f1f5f9; color: #1e293b; padding: 3px 6px; border-radius: 4px; border: 1px solid #e2e8f0; display: inline-block; word-break: break-all; }
         
-        .btn-toggle { background: var(--primary); color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: background 0.2s;}
+        .btn-toggle { background: var(--primary); color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: background 0.2s;}
         .btn-toggle:hover { background: #1d4ed8; }
-        .btn-toggle-alt { background: #059669; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: background 0.2s;}
+        .btn-toggle:disabled { background: #94a3b8; cursor: not-allowed; }
+        .btn-toggle-alt { background: #059669; color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: background 0.2s;}
         .btn-toggle-alt:hover { background: #047857; }
+        
+        .btn-compare-toggle { background: #64748b; color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s; }
+        .btn-compare-toggle:hover { background: #475569; }
+        .btn-compare-toggle.active { background: var(--purple); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25); }
+        .btn-compare-toggle.active:hover { background: #6d28d9; }
+
+        .search-input-table { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 12px; width: 240px; outline: none; font-family: inherit; }
+        .search-input-table:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15); }
+
         .pagination-container { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border-color); }
         
         #loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; }
@@ -94,12 +109,15 @@
 
     <div id="loading-screen">
         <div class="spinner"></div>
-        <h2 id="loading-text" style="margin-top: 20px; color: #1e293b;">กำลังโหลดและประมวลผลข้อมูล (V5.17)...</h2>
+        <h2 id="loading-text" style="margin-top: 20px; color: #1e293b;">กำลังโหลดและประมวลผลข้อมูล (V5.19)...</h2>
     </div>
 
     <div class="header-container">
-        <h1>📊 Ad Optimization Team Performance (V5.17)</h1>
-        <button class="btn-toggle btn-toggle-alt" onclick="resetAllFilters()">↺ Reset All Filters</button>
+        <h1>📊 Ad Optimization Team Performance (V5.19)</h1>
+        <div class="header-actions">
+            <button class="btn-compare-toggle" id="btnCompareMode" onclick="toggleCompareMode()">🆚 Compare Mode: OFF</button>
+            <button class="btn-toggle btn-toggle-alt" onclick="resetAllFilters()">↺ Reset All Filters</button>
+        </div>
     </div>
 
     <div class="filter-container">
@@ -107,11 +125,18 @@
         <div class="filter-item"><label>Year</label><div class="ms-container" id="ms-year"><div class="ms-header" onclick="toggleMs('year')">All Years</div><div class="ms-list" id="list-year"></div></div></div>
         <div class="filter-item"><label>📅 Start Date</label><input type="date" id="filter-start-date" onchange="updateDashboard()"></div>
         <div class="filter-item"><label>📅 End Date</label><input type="date" id="filter-end-date" onchange="updateDashboard()"></div>
-        <div class="filter-item"><label>🆚 Compare Start</label><input type="date" id="filter-compare-start-date" onchange="updateDashboard()"></div>
-        <div class="filter-item"><label>🆚 Compare End</label><input type="date" id="filter-compare-end-date" onchange="updateDashboard()"></div>
+        
+        <!-- แสดงเฉพาะตอนเปิดโหมด Compare -->
+        <div class="filter-item" id="wrap-compare-start" style="display: none;"><label>🆚 Compare Start</label><input type="date" id="filter-compare-start-date" onchange="updateDashboard()"></div>
+        <div class="filter-item" id="wrap-compare-end" style="display: none;"><label>🆚 Compare End</label><input type="date" id="filter-compare-end-date" onchange="updateDashboard()"></div>
+        
         <div class="filter-item"><label>BD Team</label><div class="ms-container" id="ms-bd"><div class="ms-header" onclick="toggleMs('bd')">All BD Teams</div><div class="ms-list" id="list-bd"></div></div></div>
         <div class="filter-item"><label>Client Name</label><div class="ms-container" id="ms-client"><div class="ms-header" onclick="toggleMs('client')">All Clients</div><div class="ms-list" id="list-client"></div></div></div>
-        <div class="filter-item"><label>Client Tier</label><div class="ms-container" id="ms-tier"><div class="ms-header" onclick="toggleMs('tier')">All Tiers</div><div class="ms-list" id="list-tier"></div></div></div>
+        
+        <!-- แสดงเฉพาะตอนเปิดโหมด Compare -->
+        <div class="filter-item" id="wrap-lifecycle" style="display: none;"><label>🏷️ Client Lifecycle</label><div class="ms-container" id="ms-lifecycle"><div class="ms-header" onclick="toggleMs('lifecycle')">All Lifecycles</div><div class="ms-list" id="list-lifecycle"></div></div></div>
+        <div class="filter-item" id="wrap-alert" style="display: none;"><label>🚨 Performance Alert</label><div class="ms-container" id="ms-alert"><div class="ms-header" onclick="toggleMs('alert')">All Alerts</div><div class="ms-list" id="list-alert"></div></div></div>
+        
         <div class="filter-item"><label>Ad Opt PIC</label><div class="ms-container" id="ms-pic"><div class="ms-header" onclick="toggleMs('pic')">All PICs</div><div class="ms-list" id="list-pic"></div></div></div>
         <div class="filter-item"><label>Profit Type</label><div class="ms-container" id="ms-profitType"><div class="ms-header" onclick="toggleMs('profitType')">All Types</div><div class="ms-list" id="list-profitType"></div></div></div>
         <div class="filter-item"><label>Campaign Funnel</label><div class="ms-container" id="ms-funnel"><div class="ms-header" onclick="toggleMs('funnel')">All Funnels</div><div class="ms-list" id="list-funnel"></div></div></div>
@@ -134,7 +159,7 @@
     <div class="chart-row row-3-cols">
         <div class="chart-card"><div class="chart-body"><canvas id="picChart"></canvas></div></div>
         
-        <!-- ตาราง BD Team Performance Snapshot -->
+        <!-- ตาราง BD Team Performance Snapshot (ปรับคอลัมน์ตาม Compare Mode) -->
         <div class="chart-card">
             <div class="chart-header">
                 <h3 class="chart-title">BD Team Performance Snapshot</h3>
@@ -144,11 +169,13 @@
                 <table id="bdTable">
                     <thead>
                         <tr>
-                            <th style="width:20%">BD Team</th>
-                            <th style="width:16%">Camps</th>
-                            <th style="width:22%">Gross Budget</th>
-                            <th style="width:22%">Total Profit</th>
-                            <th style="width:20%">Profit/Camp</th>
+                            <th style="width:18%">BD Team</th>
+                            <th id="th-bd-new" style="width:10%; display:none;">✨ New</th>
+                            <th id="th-bd-react" style="width:12%; display:none;">🔄 React.</th>
+                            <th id="th-bd-reg" style="width:10%; display:none;">⭐ Reg.</th>
+                            <th style="width:14%">Camps</th>
+                            <th style="width:18%">Gross Budget</th>
+                            <th style="width:18%">Total Profit</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -164,40 +191,16 @@
         <div class="chart-card"><div class="chart-header"><h3 class="chart-title">BD Team vs Profit Type</h3><button class="btn-toggle" id="btnToggleBdProfit" onclick="toggleBdProfit()">View: Count</button></div><div class="chart-body"><canvas id="bdProfitChart"></canvas></div></div>
     </div>
 
-    <div class="chart-row row-2-cols">
+    <!-- โซนกราฟวงกลม (2 คอลัมน์ตอนปิด Compare / 3 คอลัมน์ตอนเปิด Compare) -->
+    <div class="chart-row row-2-cols" id="doughnut-row">
         <div class="chart-card"><div class="chart-header"><h3 class="chart-title">Overall Profit Type</h3><button class="btn-toggle" id="btnToggleProfitType" onclick="toggleProfitType()">View: Count</button></div><div class="chart-body"><canvas id="profitTypeChart"></canvas></div></div>
+        <div class="chart-card" id="card-lifecycle" style="display: none;"><div class="chart-header"><h3 class="chart-title">Overall Client Lifecycle</h3></div><div class="chart-body"><canvas id="lifecycleChart"></canvas></div></div>
         <div class="chart-card"><div class="chart-header"><h3 class="chart-title">Overall Content Type (KOL vs Non-KOL)</h3></div><div class="chart-body"><canvas id="contentChart"></canvas></div></div>
     </div>
 
     <div class="chart-row row-2-cols">
         <div class="chart-card"><div class="chart-header"><h3 class="chart-title">Platform Usage (Overview)</h3><button class="btn-toggle" id="btnTogglePlatform" onclick="togglePlatform()">View: Count</button></div><div class="chart-body"><canvas id="platformUsageChart"></canvas></div></div>
         <div class="chart-card"><div class="chart-header"><h3 class="chart-title">Platform Trend by Month</h3><button class="btn-toggle" id="btnToggleTrend" onclick="toggleTrend()">View: Count</button></div><div class="chart-body"><canvas id="platformTrendChart"></canvas></div></div>
-    </div>
-
-    <!-- ตาราง BD Team vs Client Tier Summary -->
-    <div class="chart-row row-1-col">
-        <div class="chart-card" style="min-height: 320px;">
-            <div class="chart-header">
-                <h3 class="chart-title">🏷️ BD Team vs Client Tier Summary</h3>
-                <button class="btn-toggle" onclick="exportBdTierTable()">📥 Export CSV</button>
-            </div>
-            <div class="table-container">
-                <table id="bdTierTable">
-                    <thead>
-                        <tr>
-                            <th style="width: 25%">BD Team</th>
-                            <th style="width: 12%">Tier S</th>
-                            <th style="width: 12%">Tier A</th>
-                            <th style="width: 12%">Tier B</th>
-                            <th style="width: 12%">Tier C</th>
-                            <th style="width: 12%">Tier D</th>
-                            <th style="width: 15%">Total Clients</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
-        </div>
     </div>
 
     <!-- ตาราง Breakdown รายบัญชีแอดแชนเนล -->
@@ -236,7 +239,7 @@
     <div class="chart-row row-1-col">
         <div class="chart-card" style="min-height: 480px;">
             <div class="chart-header">
-                <h3 class="chart-title">🏢 Consolidated Client Summary</h3>
+                <h3 class="chart-title">🏢 Consolidated Client Summary (Click Row to Filter Client)</h3>
                 <button class="btn-toggle" onclick="exportConsolidatedSummaryTable()">📥 Export CSV</button>
             </div>
             <div class="table-container">
@@ -245,12 +248,12 @@
                         <tr>
                             <th style="width: 12%">BD Team</th>
                             <th style="width: 16%">Client Name</th>
-                            <th style="width: 7%">Tier</th>
-                            <th class="sortable" onclick="handleSumSort('camps')" style="width: 11%; cursor: pointer;">Camps <span id="sort-sum-camps"></span></th>
+                            <th id="th-sum-lifecycle" style="width: 11%; display: none;">Lifecycle</th>
+                            <th class="sortable" onclick="handleSumSort('camps')" style="width: 10%; cursor: pointer;">Camps <span id="sort-sum-camps"></span></th>
                             <th class="sortable" onclick="handleSumSort('budget')" style="width: 14%; cursor: pointer;">Gross Budget <span id="sort-sum-budget">🔽</span></th>
-                            <th style="width: 13%">Est. Markup</th>
-                            <th class="sortable" onclick="handleSumSort('totalP')" style="width: 14%; cursor: pointer;">Total Profit <span id="sort-sum-totalP"></span></th>
-                            <th style="width: 13%">Profit/Camp</th>
+                            <th style="width: 12%">Est. Markup</th>
+                            <th class="sortable" onclick="handleSumSort('totalP')" style="width: 13%; cursor: pointer;">Total Profit <span id="sort-sum-totalP"></span></th>
+                            <th style="width: 12%">Profit/Camp</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -260,6 +263,43 @@
                 <button class="btn-toggle" id="btnPrevSumPage" onclick="changeSummaryPage(-1)">Previous</button>
                 <span id="summaryPageInfo" style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Page 1 of 1</span>
                 <button class="btn-toggle" id="btnNextSumPage" onclick="changeSummaryPage(1)">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✨ ตารางใหม่ V5.19: Campaign-Level Detail Breakdown -->
+    <div class="chart-row row-1-col">
+        <div class="chart-card" style="min-height: 500px;">
+            <div class="chart-header">
+                <h3 class="chart-title">🎯 Campaign-Level Detail Breakdown</h3>
+                <div class="chart-header-controls">
+                    <input type="text" id="search-camp-table" class="search-input-table" placeholder="🔍 ค้นหา Campaign ID / ชื่อลูกค้า..." oninput="handleCampSearch(this.value)">
+                    <button class="btn-toggle" onclick="exportCampaignDetailTable()">📥 Export CSV</button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table id="campaignDetailTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 13%">Campaign ID</th>
+                            <th style="width: 6%">Team</th>
+                            <th style="width: 10%">BD Team</th>
+                            <th style="width: 13%">Client Name</th>
+                            <th style="width: 9%">PIC</th>
+                            <th style="width: 9%">Platform</th>
+                            <th style="width: 13%">Start - End Date</th>
+                            <th class="sortable" onclick="handleCampSort('budget')" style="width: 9%; cursor: pointer;">Gross Budget <span id="sort-camp-budget">🔽</span></th>
+                            <th class="sortable" onclick="handleCampSort('spend')" style="width: 9%; cursor: pointer;">Actual Spend <span id="sort-camp-spend"></span></th>
+                            <th class="sortable" onclick="handleCampSort('totalP')" style="width: 9%; cursor: pointer;">Total Profit <span id="sort-camp-totalP"></span></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="pagination-container">
+                <button class="btn-toggle" id="btnPrevCampPage" onclick="changeCampPage(-1)">Previous</button>
+                <span id="campPageInfo" style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Page 1 of 1 (0 Campaigns)</span>
+                <button class="btn-toggle" id="btnNextCampPage" onclick="changeCampPage(1)">Next</button>
             </div>
         </div>
     </div>
@@ -291,7 +331,6 @@
         let spinner = document.getElementById('loading-screen'); if(spinner) spinner.style.display = 'none';
     };
 
-    /* ✨ ปรับปรุงการย่อตัวเลข Compact Format (โชว์ M สำหรับหลักล้าน และ K สำหรับหลักพัน) */
     Chart.register(ChartDataLabels);
     Chart.defaults.set('plugins.datalabels', {
         color: '#ffffff', font: { weight: 'bold', size: 11 },
@@ -308,6 +347,10 @@
     const urlHOC = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSZXAoLBaosXjc35DnJOopkVnlYtJ8y044UCSCp5YRv1WjbE_4CvtdnOot9RcsEMRgmcgi4iIXdavfW/pub?gid=1899005572&single=true&output=csv';
 
     let rawData = []; let currentFilteredData = []; let compareFilteredData = []; let charts = {};
+    let clientFirstDateMap = {};
+    let globalClientLifecycleMap = {};
+    let isCompareMode = false; // ✨ ค่าเริ่มต้นปิดโหมดเปรียบเทียบ
+
     let trendMode = 'count'; let funnelMode = 'count'; let bdProfitMode = 'count'; let profitTypeMode = 'count'; let platformMode = 'count';
     
     let clientTableDataList = []; let currentClientPage = 1; const clientRowsPerPage = 10;
@@ -316,12 +359,18 @@
     let clientSummaryDataList = []; let currentSummaryPage = 1; const summaryRowsPerPage = 10;
     let sortSumCol = 'budget'; let sortSumDesc = true;
 
+    // ✨ ตัวแปรสำหรับตาราง Campaign-Level Detail Breakdown
+    let campaignTableDataList = []; let currentCampPage = 1; const campRowsPerPage = 10;
+    let sortCampCol = 'budget'; let sortCampDesc = true;
+    let campSearchQuery = '';
+
     let filterConfig = {
         team: { label: 'Teams', selected: [], allValues: [] },
         year: { label: 'Years', selected: [], allValues: [] },
         bd: { label: 'BD Teams', selected: [], allValues: [] },
         client: { label: 'Clients', selected: [], allValues: [] },
-        tier: { label: 'Tiers', selected: ['S', 'A', 'B', 'C', 'D'], allValues: ['S', 'A', 'B', 'C', 'D'] },
+        lifecycle: { label: 'Lifecycles', selected: ['True New', 'Reactivated', 'Regular'], allValues: ['True New', 'Reactivated', 'Regular'] },
+        alert: { label: 'Alerts', selected: ['Normal', 'Budget Drop > 10%', 'Budget Growth > 10%'], allValues: ['Normal', 'Budget Drop > 10%', 'Budget Growth > 10%'] },
         pic: { label: 'PICs', selected: [], allValues: [] },
         profitType: { label: 'Types', selected: [], allValues: [] },
         funnel: { label: 'Funnels', selected: [] , allValues: [] },
@@ -337,17 +386,9 @@
     function cleanContentType(val) { if (!val) return 'Unknown'; let txt = val.toString().trim().toUpperCase(); if (txt === 'KOL') return 'KOL'; if (txt === 'NON-KOL' || txt === 'NON GOLD' || txt === 'NON KOL') return 'Non-KOL'; return 'Unknown'; }
     function wrapLabel(text, maxLength = 12) { const words = text.split(' '); let lines = [], currentLine = words[0] || ''; for (let i = 1; i < words.length; i++) { if (currentLine.length + words[i].length + 1 <= maxLength) currentLine += " " + words[i]; else { lines.push(currentLine); currentLine = words[i]; } } if(currentLine) lines.push(currentLine); return lines; }
 
-    function getClientTier(totalP, camps) {
-        let profitPerCamp = camps > 0 ? (totalP / camps) : 0;
-        if (totalP >= 200000 && profitPerCamp >= 9500) return 'S';
-        if (totalP >= 100000 && profitPerCamp >= 5000) return 'A';
-        if (totalP >= 30000 && profitPerCamp >= 5000) return 'B';
-        if (totalP >= 30000) return 'C';
-        return 'D';
-    }
-
     function formatValueWithPct(curr, prev, isCurrency, fmt) {
         let currStr = isCurrency ? '฿' + fmt(curr) : fmt(curr);
+        if (!isCompareMode) return currStr;
         if (prev === 0 && curr > 0) return `${currStr} <span class="txt-green" style="font-size: 11px;">(NEW)</span>`;
         if (prev === 0 && curr === 0) return `${currStr} <span class="txt-neutral" style="font-size: 11px;">(0%)</span>`;
         
@@ -360,6 +401,7 @@
     }
 
     function formatKpiSub(curr, prev, isCurrency = true, isRate = false) {
+        if (!isCompareMode) return '';
         const fmt = (n) => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(n);
         let diff = curr - prev;
         if (isRate) {
@@ -396,6 +438,44 @@
         return new Date(year, month, day);
     }
 
+    /* ✨ สวิตช์เปิด-ปิดโหมด Compare */
+    function toggleCompareMode() {
+        isCompareMode = !isCompareMode;
+        const btn = document.getElementById('btnCompareMode');
+        if (isCompareMode) {
+            btn.classList.add('active');
+            btn.innerText = '🆚 Compare Mode: ON';
+        } else {
+            btn.classList.remove('active');
+            btn.innerText = '🆚 Compare Mode: OFF';
+        }
+        syncCompareVisibility();
+        updateDashboard();
+    }
+
+    function syncCompareVisibility() {
+        const showStyle = isCompareMode ? '' : 'none';
+        document.getElementById('wrap-compare-start').style.display = showStyle;
+        document.getElementById('wrap-compare-end').style.display = showStyle;
+        document.getElementById('wrap-lifecycle').style.display = showStyle;
+        document.getElementById('wrap-alert').style.display = showStyle;
+
+        document.getElementById('th-bd-new').style.display = showStyle;
+        document.getElementById('th-bd-react').style.display = showStyle;
+        document.getElementById('th-bd-reg').style.display = showStyle;
+        document.getElementById('th-sum-lifecycle').style.display = showStyle;
+
+        const dRow = document.getElementById('doughnut-row');
+        const lCard = document.getElementById('card-lifecycle');
+        if (isCompareMode) {
+            dRow.className = 'chart-row row-3-cols';
+            lCard.style.display = 'flex';
+        } else {
+            dRow.className = 'chart-row row-2-cols';
+            lCard.style.display = 'none';
+        }
+    }
+
     async function fetchRealData() {
         document.getElementById('loading-text').innerText = "กำลังดาวน์โหลดข้อมูลจาก Google Sheets...";
         const [resTH, resHOC] = await Promise.all([fetch(urlTH), fetch(urlHOC)]);
@@ -405,38 +485,51 @@
         parsedTH.shift(); parsedHOC.shift();
         
         parsedTH.forEach(row => {
-            if (!row[4] || row[4].includes('#N/A') || row[4] === '') return;
+            if (!row[4] || row[4].includes('#N/A') || row[4].toString().trim() === '') return;
             let netBudget = cleanNumber(row[11]);
             let optRate = cleanPercent(row[13]); 
             
             rawData.push({ 
+                campId: cleanText(row[4]),
                 team: 'TH', year: cleanText(row[50]), month: cleanText(row[51]), bd: cleanText(row[53]), 
                 client: cleanText(row[60]), adAccount: cleanText(row[52]), funnel: cleanText(row[59]), 
                 platform: standardizePlatform(row[7]), content: cleanContentType(row[0]), pic: cleanText(row[1]), 
                 budget: netBudget, grossBudget: netBudget / 0.85, spend: cleanNumber(row[37]), 
                 profitType: optRate === 0 ? 'Transparent' : 'Profitable', 
                 profitRateOpt: optRate, datePacing: cleanPercent(row[21]),
+                startDateStr: cleanText(row[9]), endDateStr: cleanText(row[10]),
                 startDateObj: parseCustomDate(row[9]), endDateObj: parseCustomDate(row[10])
             });
         });
         parsedHOC.forEach(row => {
-            if (!row[5] || row[5].includes('#N/A') || row[5] === '') return;
+            if (!row[5] || row[5].includes('#N/A') || row[5].toString().trim() === '') return;
             let netBudget = cleanNumber(row[12]);
             let optRate = cleanPercent(row[16]); 
             
             rawData.push({ 
+                campId: cleanText(row[5]),
                 team: 'HOC', year: cleanText(row[1]), month: cleanText(row[38]), bd: cleanText(row[36]), 
                 client: cleanText(row[40]), adAccount: cleanText(row[35]), funnel: cleanText(row[39]), 
                 platform: standardizePlatform(row[8]), content: cleanContentType(row[0]), pic: cleanText(row[4]), 
                 budget: netBudget, grossBudget: netBudget / 0.85, spend: cleanNumber(row[37]), 
                 profitType: optRate === 0 ? 'Transparent' : 'Profitable', 
                 profitRateOpt: optRate, datePacing: cleanPercent(row[23]),
+                startDateStr: cleanText(row[10]), endDateStr: cleanText(row[11]),
                 startDateObj: parseCustomDate(row[10]), endDateObj: parseCustomDate(row[11])
             });
         });
 
+        rawData.forEach(d => {
+            if (d.client && d.client !== 'Unknown' && d.startDateObj) {
+                if (!clientFirstDateMap[d.client] || d.startDateObj < clientFirstDateMap[d.client]) {
+                    clientFirstDateMap[d.client] = d.startDateObj;
+                }
+            }
+        });
+
         setupFilters(); 
         setDefaultDates();
+        syncCompareVisibility();
         loadSavedApiKey(); 
         updateDashboard();
         document.getElementById('loading-screen').style.display = 'none';
@@ -456,14 +549,15 @@
         document.getElementById('filter-compare-end-date').value = formatToInput(compEnd);
     }
 
-    style = document.createElement('style');
-    style.innerHTML = '.item-label-client { display: block; padding: 8px 12px; font-size: 13px; font-weight: 400; cursor: pointer; color: var(--text-main); margin: 0; transition: background 0.2s; white-space: nowrap; } .item-label-client:hover { background: #f8fafc; }';
-    document.head.appendChild(style);
+    const clientItemStyle = document.createElement('style');
+    clientItemStyle.innerHTML = '.item-label-client { display: block; padding: 8px 12px; font-size: 13px; font-weight: 400; cursor: pointer; color: var(--text-main); margin: 0; transition: background 0.2s; white-space: nowrap; } .item-label-client:hover { background: #f8fafc; }';
+    document.head.appendChild(clientItemStyle);
 
     function setupFilters() {
         Object.keys(filterConfig).forEach(fid => {
             let unique = [];
-            if (fid === 'tier') unique = ['S', 'A', 'B', 'C', 'D'];
+            if (fid === 'lifecycle') unique = ['True New', 'Reactivated', 'Regular'];
+            else if (fid === 'alert') unique = ['Normal', 'Budget Drop > 10%', 'Budget Growth > 10%'];
             else unique = [...new Set(rawData.map(item => item[fid]))].filter(val => val !== 'Unknown').sort();
             filterConfig[fid].allValues = unique; filterConfig[fid].selected = [...unique];
             let listHtml = '';
@@ -474,7 +568,6 @@
             unique.forEach(val => { 
                 let safeVal = val.replace(/"/g, "&quot;"); 
                 if (fid === 'client') listHtml += `<div class="item-label-client"><label><input type="checkbox" value="${safeVal}" class="chk-${fid}" onchange="handleIndividualCheck('${fid}', this)" checked> ${val}</label></div>`;
-                else if (fid === 'tier') listHtml += `<label><input type="checkbox" value="${safeVal}" class="chk-${fid}" onchange="handleIndividualCheck('${fid}', this)" checked> Tier ${val}</label>`;
                 else listHtml += `<label><input type="checkbox" value="${safeVal}" class="chk-${fid}" onchange="handleIndividualCheck('${fid}', this)" checked> ${val}</label>`;
             });
             document.getElementById('list-' + fid).innerHTML = listHtml;
@@ -493,7 +586,7 @@
     }
 
     function handleIndividualCheck(fid, el) {
-        let checkboxes = document.querySelectorAll(`.chk-${fid}`); let allCb = document.getElementById(`all-${fid}`); let val = el.value;
+        let allCb = document.getElementById(`all-${fid}`); let val = el.value;
         if (el.checked) { if (!filterConfig[fid].selected.includes(val)) filterConfig[fid].selected.push(val); } 
         else { filterConfig[fid].selected = filterConfig[fid].selected.filter(v => v !== val); }
         allCb.checked = (filterConfig[fid].selected.length === filterConfig[fid].allValues.length);
@@ -505,7 +598,7 @@
         let count = filterConfig[fid].selected.length; let total = filterConfig[fid].allValues.length;
         if (count === total) header.innerText = `All ${filterConfig[fid].label}`;
         else if (count === 0) header.innerText = `None Selected`;
-        else if (count === 1) header.innerText = fid === 'tier' ? `Tier ${filterConfig[fid].selected[0]}` : filterConfig[fid].selected[0];
+        else if (count === 1) header.innerText = filterConfig[fid].selected[0];
         else header.innerText = `${count}/${total} Selected`;
     }
 
@@ -516,10 +609,12 @@
             filterConfig[fid].selected = [...filterConfig[fid].allValues]; updateFilterHeader(fid);
         });
         let searchInp = document.getElementById('search-client'); if(searchInp) { searchInp.value = ''; filterClientList(searchInp); }
+        let campSearchInp = document.getElementById('search-camp-table'); if(campSearchInp) { campSearchInp.value = ''; campSearchQuery = ''; }
         setDefaultDates(); updateDashboard();
     }
 
     function applyCrossFilter(fid, value) {
+        if (window.getSelection && window.getSelection().toString().length > 0) return;
         let isIsolated = (filterConfig[fid].selected.length === 1 && filterConfig[fid].selected[0] === value);
         let checkboxes = document.querySelectorAll(`.chk-${fid}`); let allCb = document.getElementById(`all-${fid}`);
         if (isIsolated) { checkboxes.forEach(c => c.checked = true); if(allCb) allCb.checked = true; filterConfig[fid].selected = [...filterConfig[fid].allValues]; } 
@@ -537,59 +632,78 @@
         let startDateSelected = pDate(startVal); let endDateSelected = pDate(endVal);
         let compareStartSelected = pDate(compStartVal); let compareEndSelected = pDate(compEndVal);
 
-        const dateFilteredClientStats = {};
-        rawData.forEach(d => {
-            let dateMatch = true;
-            if (startDateSelected && endDateSelected && d.startDateObj) { dateMatch = (d.startDateObj >= startDateSelected && d.startDateObj <= endDateSelected); }
-            if (dateMatch && d.client && d.client !== 'Unknown') {
-                if (!dateFilteredClientStats[d.client]) dateFilteredClientStats[d.client] = { camps: 0, totalP: 0 };
-                dateFilteredClientStats[d.client].camps++;
-                let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
-                let mFee = d.grossBudget * 0.15;
-                dateFilteredClientStats[d.client].totalP += (mFee + currentMarkup);
-            }
-        });
+        globalClientLifecycleMap = {};
+        const clientAlertMap = {};
 
-        const clientTierMap = {};
-        Object.keys(dateFilteredClientStats).forEach(c => {
-            clientTierMap[c] = getClientTier(dateFilteredClientStats[c].totalP, dateFilteredClientStats[c].camps);
-        });
+        if (isCompareMode) {
+            const currClientBudgets = {}, compClientBudgets = {};
+            rawData.forEach(d => {
+                if (!d.client || d.client === 'Unknown') return;
+                let inCurr = (startDateSelected && endDateSelected && d.startDateObj) ? (d.startDateObj >= startDateSelected && d.startDateObj <= endDateSelected) : true;
+                let inComp = (compareStartSelected && compareEndSelected && d.startDateObj) ? (d.startDateObj >= compareStartSelected && d.startDateObj <= compareEndSelected) : true;
+                
+                if (inCurr) currClientBudgets[d.client] = (currClientBudgets[d.client] || 0) + d.grossBudget;
+                if (inComp) compClientBudgets[d.client] = (compClientBudgets[d.client] || 0) + d.grossBudget;
+            });
+
+            const allActiveClients = new Set([...Object.keys(currClientBudgets), ...Object.keys(compClientBudgets)]);
+            allActiveClients.forEach(c => {
+                let cBudget = currClientBudgets[c] || 0;
+                let pBudget = compClientBudgets[c] || 0;
+                let firstDate = clientFirstDateMap[c];
+
+                if (firstDate && startDateSelected && firstDate >= startDateSelected) {
+                    globalClientLifecycleMap[c] = 'True New';
+                } else if (pBudget === 0 && cBudget > 0) {
+                    globalClientLifecycleMap[c] = 'Reactivated';
+                } else {
+                    globalClientLifecycleMap[c] = 'Regular';
+                }
+
+                let pctChange = pBudget > 0 ? ((cBudget - pBudget) / pBudget) * 100 : 0;
+                if (pBudget > 0 && pctChange < -10) {
+                    clientAlertMap[c] = 'Budget Drop > 10%';
+                } else if (pBudget > 0 && pctChange > 10) {
+                    clientAlertMap[c] = 'Budget Growth > 10%';
+                } else {
+                    clientAlertMap[c] = 'Normal';
+                }
+            });
+        }
+
+        const matchesCommonFilters = (d) => {
+            let lifecycle = globalClientLifecycleMap[d.client] || 'Regular';
+            let alertStatus = clientAlertMap[d.client] || 'Normal';
+            let lifecycleOk = !isCompareMode || (filterConfig.lifecycle.selected.length === filterConfig.lifecycle.allValues.length) || filterConfig.lifecycle.selected.includes(lifecycle);
+            let alertOk = !isCompareMode || (filterConfig.alert.selected.length === filterConfig.alert.allValues.length) || filterConfig.alert.selected.includes(alertStatus);
+
+            return lifecycleOk && alertOk &&
+                ((filterConfig.team.selected.length === filterConfig.team.allValues.length) || filterConfig.team.selected.includes(d.team)) &&
+                ((filterConfig.year.selected.length === filterConfig.year.allValues.length) || filterConfig.year.selected.includes(d.year)) &&
+                ((filterConfig.bd.selected.length === filterConfig.bd.allValues.length) || filterConfig.bd.selected.includes(d.bd)) &&
+                ((filterConfig.client.selected.length === filterConfig.client.allValues.length) || filterConfig.client.selected.includes(d.client)) &&
+                ((filterConfig.pic.selected.length === filterConfig.pic.allValues.length) || filterConfig.pic.selected.includes(d.pic)) &&
+                ((filterConfig.profitType.selected.length === filterConfig.profitType.allValues.length) || filterConfig.profitType.selected.includes(d.profitType)) &&
+                ((filterConfig.funnel.selected.length === filterConfig.funnel.allValues.length) || filterConfig.funnel.selected.includes(d.funnel)) &&
+                ((filterConfig.platform.selected.length === filterConfig.platform.allValues.length) || filterConfig.platform.selected.includes(d.platform)) &&
+                ((filterConfig.content.selected.length === filterConfig.content.allValues.length) || filterConfig.content.selected.includes(d.content));
+        };
 
         currentFilteredData = rawData.filter(d => {
             let dateMatch = true;
             if (startDateSelected && endDateSelected && d.startDateObj) { dateMatch = (d.startDateObj >= startDateSelected && d.startDateObj <= endDateSelected); }
-            let clientTier = clientTierMap[d.client] || 'D';
-
-            return dateMatch &&
-                ((filterConfig.team.selected.length === filterConfig.team.allValues.length) || filterConfig.team.selected.includes(d.team)) &&
-                ((filterConfig.year.selected.length === filterConfig.year.allValues.length) || filterConfig.year.selected.includes(d.year)) &&
-                ((filterConfig.bd.selected.length === filterConfig.bd.allValues.length) || filterConfig.bd.selected.includes(d.bd)) &&
-                ((filterConfig.client.selected.length === filterConfig.client.allValues.length) || filterConfig.client.selected.includes(d.client)) &&
-                ((filterConfig.tier.selected.length === filterConfig.tier.allValues.length) || filterConfig.tier.selected.includes(clientTier)) &&
-                ((filterConfig.pic.selected.length === filterConfig.pic.allValues.length) || filterConfig.pic.selected.includes(d.pic)) &&
-                ((filterConfig.profitType.selected.length === filterConfig.profitType.allValues.length) || filterConfig.profitType.selected.includes(d.profitType)) &&
-                ((filterConfig.funnel.selected.length === filterConfig.funnel.allValues.length) || filterConfig.funnel.selected.includes(d.funnel)) &&
-                ((filterConfig.platform.selected.length === filterConfig.platform.allValues.length) || filterConfig.platform.selected.includes(d.platform)) &&
-                ((filterConfig.content.selected.length === filterConfig.content.allValues.length) || filterConfig.content.selected.includes(d.content));
+            return dateMatch && matchesCommonFilters(d);
         });
 
-        compareFilteredData = rawData.filter(d => {
-            let dateMatch = true;
-            if (compareStartSelected && compareEndSelected && d.startDateObj) { dateMatch = (d.startDateObj >= compareStartSelected && d.startDateObj <= compareEndSelected); }
-            let clientTier = clientTierMap[d.client] || 'D';
-
-            return dateMatch &&
-                ((filterConfig.team.selected.length === filterConfig.team.allValues.length) || filterConfig.team.selected.includes(d.team)) &&
-                ((filterConfig.year.selected.length === filterConfig.year.allValues.length) || filterConfig.year.selected.includes(d.year)) &&
-                ((filterConfig.bd.selected.length === filterConfig.bd.allValues.length) || filterConfig.bd.selected.includes(d.bd)) &&
-                ((filterConfig.client.selected.length === filterConfig.client.allValues.length) || filterConfig.client.selected.includes(d.client)) &&
-                ((filterConfig.tier.selected.length === filterConfig.tier.allValues.length) || filterConfig.tier.selected.includes(clientTier)) &&
-                ((filterConfig.pic.selected.length === filterConfig.pic.allValues.length) || filterConfig.pic.selected.includes(d.pic)) &&
-                ((filterConfig.profitType.selected.length === filterConfig.profitType.allValues.length) || filterConfig.profitType.selected.includes(d.profitType)) &&
-                ((filterConfig.funnel.selected.length === filterConfig.funnel.allValues.length) || filterConfig.funnel.selected.includes(d.funnel)) &&
-                ((filterConfig.platform.selected.length === filterConfig.platform.allValues.length) || filterConfig.platform.selected.includes(d.platform)) &&
-                ((filterConfig.content.selected.length === filterConfig.content.allValues.length) || filterConfig.content.selected.includes(d.content));
-        });
+        if (isCompareMode) {
+            compareFilteredData = rawData.filter(d => {
+                let dateMatch = true;
+                if (compareStartSelected && compareEndSelected && d.startDateObj) { dateMatch = (d.startDateObj >= compareStartSelected && d.startDateObj <= compareEndSelected); }
+                return dateMatch && matchesCommonFilters(d);
+            });
+        } else {
+            compareFilteredData = [];
+        }
 
         let cGross = 0, cSpend = 0, cMgmt = 0, cEstProfit = 0; let cClients = new Set();
         currentFilteredData.forEach(d => { 
@@ -601,11 +715,13 @@
         let cRate = cGross > 0 ? (cTotalProfit / cGross) * 100 : 0;
 
         let pGross = 0, pSpend = 0, pMgmt = 0, pEstProfit = 0; let pClients = new Set();
-        compareFilteredData.forEach(d => { 
-            pGross += d.grossBudget; pSpend += d.spend; pMgmt += (d.grossBudget * 0.15);
-            if (d.profitType === 'Profitable') pEstProfit += (d.grossBudget * d.profitRateOpt);
-            if (d.client && d.client !== 'Unknown') pClients.add(d.client);
-        });
+        if (isCompareMode) {
+            compareFilteredData.forEach(d => { 
+                pGross += d.grossBudget; pSpend += d.spend; pMgmt += (d.grossBudget * 0.15);
+                if (d.profitType === 'Profitable') pEstProfit += (d.grossBudget * d.profitRateOpt);
+                if (d.client && d.client !== 'Unknown') pClients.add(d.client);
+            });
+        }
         let pTotalProfit = pMgmt + pEstProfit;
         let pRate = pGross > 0 ? (pTotalProfit / pGross) * 100 : 0;
 
@@ -636,62 +752,26 @@
         document.getElementById('kpi-rate-sub').innerHTML = formatKpiSub(cRate, pRate, false, true);
 
         drawPicChart(currentFilteredData); 
-        drawBdTable(currentFilteredData, compareFilteredData, fmt); 
-        drawBdTierTable(currentFilteredData); 
+        drawBdTable(currentFilteredData, compareFilteredData, globalClientLifecycleMap, fmt); 
         drawFunnelRadar(currentFilteredData); 
         drawBdFunnelChart(currentFilteredData); 
         drawBdProfitChart(currentFilteredData); 
         drawProfitTypeChart(currentFilteredData);
+        if (isCompareMode) {
+            drawLifecycleChart(currentFilteredData, globalClientLifecycleMap);
+        } else {
+            destroy('lifecycle');
+        }
         drawContentChart(currentFilteredData); 
         drawPlatformUsage(currentFilteredData); 
         drawPlatformTrend(currentFilteredData);
         
         prepareClientTableData(currentFilteredData, fmt);
-        prepareSummaryTableData(currentFilteredData, compareFilteredData, fmt);
+        prepareSummaryTableData(currentFilteredData, compareFilteredData, globalClientLifecycleMap, fmt);
+        prepareCampaignTableData(currentFilteredData, fmt);
     }
 
-    function drawBdTierTable(data) {
-        const tbody = document.querySelector('#bdTierTable tbody');
-        if (!tbody) return;
-        let html = '';
-        const bdClientMap = {};
-
-        data.forEach(d => {
-            if (d.bd === 'Unknown' || d.client === 'Unknown') return;
-            if (!bdClientMap[d.bd]) bdClientMap[d.bd] = {};
-            if (!bdClientMap[d.bd][d.client]) bdClientMap[d.bd][d.client] = { camps: 0, totalP: 0 };
-            bdClientMap[d.bd][d.client].camps++;
-            let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
-            let mFee = d.grossBudget * 0.15;
-            bdClientMap[d.bd][d.client].totalP += (mFee + currentMarkup);
-        });
-
-        const bdStats = {};
-        Object.keys(bdClientMap).forEach(bd => {
-            bdStats[bd] = { S: 0, A: 0, B: 0, C: 0, D: 0, total: 0 };
-            Object.keys(bdClientMap[bd]).forEach(client => {
-                let cData = bdClientMap[bd][client];
-                let tier = getClientTier(cData.totalP, cData.camps);
-                bdStats[bd][tier]++;
-                bdStats[bd].total++;
-            });
-        });
-
-        Object.keys(bdStats).sort((a,b) => bdStats[b].total - bdStats[a].total).forEach(bd => {
-            let safeBd = bd.replace(/'/g, "\\'").replace(/"/g, "&quot;");
-            html += `<tr class="clickable-row" onclick="applyCrossFilter('bd', '${safeBd}')">
-                <td><b>${bd}</b></td>
-                <td>${bdStats[bd].S}</td>
-                <td>${bdStats[bd].A}</td>
-                <td>${bdStats[bd].B}</td>
-                <td>${bdStats[bd].C}</td>
-                <td>${bdStats[bd].D}</td>
-                <td><b>${bdStats[bd].total}</b></td>
-            </tr>`;
-        });
-        tbody.innerHTML = html;
-    }
-
+    /* --- ตาราง Ad Account Breakdown --- */
     function handleSort(col) {
         if (sortCol === col) { sortDesc = !sortDesc; } else { sortCol = col; sortDesc = true; }
         applySort(); updateSortIcons(); currentClientPage = 1;
@@ -755,6 +835,7 @@
     
     function changeClientPage(step) { const totalPages = Math.ceil(clientTableDataList.length / clientRowsPerPage) || 1; currentClientPage = Math.max(1, Math.min(currentClientPage + step, totalPages)); renderClientTablePage((n) => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(n)); }
 
+    /* --- ตาราง Consolidated Client Summary --- */
     function handleSumSort(col) {
         if (sortSumCol === col) { sortSumDesc = !sortSumDesc; } else { sortSumCol = col; sortSumDesc = true; }
         applySummarySort(); updateSummarySortIcons(); currentSummaryPage = 1;
@@ -776,7 +857,7 @@
         });
     }
 
-    function prepareSummaryTableData(currData, compData, fmt) {
+    function prepareSummaryTableData(currData, compData, clientLifecycleMap, fmt) {
         const cStats = {}, pStats = {};
         
         currData.forEach(d => {
@@ -790,16 +871,18 @@
             cStats[key].totalP += (mFee + currentMarkup);
         });
 
-        compData.forEach(d => {
-            if (d.bd === 'Unknown' || d.client === 'Unknown') return;
-            const key = `${d.bd} || ${d.client}`;
-            if (!pStats[key]) pStats[key] = { camps: 0, budget: 0, markup: 0, totalP: 0 };
-            pStats[key].camps++; pStats[key].budget += d.grossBudget;
-            let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
-            pStats[key].markup += currentMarkup;
-            let mFee = d.grossBudget * 0.15;
-            pStats[key].totalP += (mFee + currentMarkup);
-        });
+        if (isCompareMode) {
+            compData.forEach(d => {
+                if (d.bd === 'Unknown' || d.client === 'Unknown') return;
+                const key = `${d.bd} || ${d.client}`;
+                if (!pStats[key]) pStats[key] = { camps: 0, budget: 0, markup: 0, totalP: 0 };
+                pStats[key].camps++; pStats[key].budget += d.grossBudget;
+                let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
+                pStats[key].markup += currentMarkup;
+                let mFee = d.grossBudget * 0.15;
+                pStats[key].totalP += (mFee + currentMarkup);
+            });
+        }
 
         clientSummaryDataList = Object.keys(cStats).map(key => {
             let item = cStats[key]; 
@@ -808,7 +891,11 @@
             item.profitPerCamp = item.camps > 0 ? (item.totalP / item.camps) : 0; 
             let prevProfitPerCamp = prev.camps > 0 ? (prev.totalP / prev.camps) : 0;
 
-            item.tier = getClientTier(item.totalP, item.camps);
+            let lifecycleType = clientLifecycleMap[item.client] || 'Regular';
+            item.lifecycleRaw = lifecycleType;
+            if (lifecycleType === 'True New') item.lifecycleBadge = '<span class="txt-green" style="font-weight:600;">✨ New</span>';
+            else if (lifecycleType === 'Reactivated') item.lifecycleBadge = '<span class="txt-warning" style="font-weight:600;">🔄 Reactivated</span>';
+            else item.lifecycleBadge = '<span class="txt-primary" style="font-weight:600;">⭐ Regular</span>';
             
             item.campsStr = formatValueWithPct(item.camps, prev.camps, false, fmt);
             item.budgetStr = formatValueWithPct(item.budget, prev.budget, true, fmt);
@@ -823,13 +910,14 @@
 
     function renderSummaryTablePage(fmt) {
         const tbody = document.querySelector('#summaryTable tbody'); let html = '';
+        const showLifecycleStyle = isCompareMode ? '' : 'display: none;';
         const start = (currentSummaryPage - 1) * summaryRowsPerPage; const paginatedItems = clientSummaryDataList.slice(start, start + summaryRowsPerPage);
         paginatedItems.forEach(item => { 
             let safeClient = item.client.replace(/'/g, "\\'").replace(/"/g, "&quot;");
             html += `<tr class="clickable-row" onclick="applyCrossFilter('client', '${safeClient}')">
                 <td>${item.bd}</td>
                 <td>${item.client}</td>
-                <td><b>Tier ${item.tier}</b></td>
+                <td style="${showLifecycleStyle}">${item.lifecycleBadge}</td>
                 <td>${item.campsStr}</td>
                 <td>${item.budgetStr}</td>
                 <td>${item.markupStr}</td>
@@ -845,54 +933,169 @@
     
     function changeSummaryPage(step) { const totalPages = Math.ceil(clientSummaryDataList.length / summaryRowsPerPage) || 1; currentSummaryPage = Math.max(1, Math.min(currentSummaryPage + step, totalPages)); renderSummaryTablePage((n) => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(n)); }
 
+    /* ✨ ตาราง Campaign-Level Detail Breakdown */
+    function handleCampSearch(val) {
+        campSearchQuery = val.trim().toLowerCase();
+        prepareCampaignTableData(currentFilteredData, (n) => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(n));
+    }
+
+    function handleCampSort(col) {
+        if (sortCampCol === col) { sortCampDesc = !sortCampDesc; } else { sortCampCol = col; sortCampDesc = true; }
+        applyCampSort(); updateCampSortIcons(); currentCampPage = 1;
+        renderCampaignTablePage((n) => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(n));
+    }
+
+    function updateCampSortIcons() {
+        document.getElementById('sort-camp-budget').innerText = sortCampCol === 'budget' ? (sortCampDesc ? '🔽' : '🔼') : '';
+        document.getElementById('sort-camp-spend').innerText = sortCampCol === 'spend' ? (sortCampDesc ? '🔽' : '🔼') : '';
+        document.getElementById('sort-camp-totalP').innerText = sortCampCol === 'totalP' ? (sortCampDesc ? '🔽' : '🔼') : '';
+    }
+
+    function applyCampSort() {
+        campaignTableDataList.sort((a, b) => {
+            let valA = a[sortCampCol]; let valB = b[sortCampCol];
+            if (valA < valB) return sortCampDesc ? 1 : -1;
+            if (valA > valB) return sortCampDesc ? -1 : 1;
+            return 0;
+        });
+    }
+
+    function prepareCampaignTableData(data, fmt) {
+        let mapped = data.map(d => {
+            let markup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
+            let mFee = d.grossBudget * 0.15;
+            let totalP = mFee + markup;
+            let sStr = d.startDateStr !== 'Unknown' ? d.startDateStr : '-';
+            let eStr = d.endDateStr !== 'Unknown' ? d.endDateStr : '-';
+            return {
+                campId: d.campId,
+                team: d.team,
+                bd: d.bd,
+                client: d.client,
+                pic: d.pic,
+                platform: d.platform,
+                periodStr: `${sStr} → ${eStr}`,
+                budget: d.grossBudget,
+                spend: d.spend,
+                totalP: totalP
+            };
+        });
+
+        if (campSearchQuery !== '') {
+            mapped = mapped.filter(item =>
+                item.campId.toLowerCase().includes(campSearchQuery) ||
+                item.client.toLowerCase().includes(campSearchQuery) ||
+                item.bd.toLowerCase().includes(campSearchQuery) ||
+                item.pic.toLowerCase().includes(campSearchQuery)
+            );
+        }
+
+        campaignTableDataList = mapped;
+        applyCampSort(); updateCampSortIcons(); currentCampPage = 1; renderCampaignTablePage(fmt);
+    }
+
+    function renderCampaignTablePage(fmt) {
+        const tbody = document.querySelector('#campaignDetailTable tbody'); let html = '';
+        const start = (currentCampPage - 1) * campRowsPerPage;
+        const paginatedItems = campaignTableDataList.slice(start, start + campRowsPerPage);
+
+        if (paginatedItems.length === 0) {
+            html = `<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 24px;">ไม่พบรายการแคมเปญที่ตรงตามเงื่อนไข</td></tr>`;
+        } else {
+            paginatedItems.forEach(item => {
+                let safeClient = item.client.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+                html += `<tr class="clickable-row" onclick="applyCrossFilter('client', '${safeClient}')">
+                    <td><span class="camp-id-badge">${item.campId}</span></td>
+                    <td><b>${item.team}</b></td>
+                    <td>${item.bd}</td>
+                    <td>${item.client}</td>
+                    <td>${item.pic}</td>
+                    <td>${item.platform}</td>
+                    <td style="font-size: 12px; color: var(--text-muted);">${item.periodStr}</td>
+                    <td>฿${fmt(item.budget)}</td>
+                    <td>฿${fmt(item.spend)}</td>
+                    <td><b class="txt-green">฿${fmt(item.totalP)}</b></td>
+                </tr>`;
+            });
+        }
+        tbody.innerHTML = html;
+
+        const totalPages = Math.ceil(campaignTableDataList.length / campRowsPerPage) || 1;
+        document.getElementById('campPageInfo').innerText = `Page ${currentCampPage} of ${totalPages} (${campaignTableDataList.length} Campaigns)`;
+        document.getElementById('btnPrevCampPage').disabled = currentCampPage === 1;
+        document.getElementById('btnNextCampPage').disabled = currentCampPage === totalPages;
+    }
+
+    function changeCampPage(step) {
+        const totalPages = Math.ceil(campaignTableDataList.length / campRowsPerPage) || 1;
+        currentCampPage = Math.max(1, Math.min(currentCampPage + step, totalPages));
+        renderCampaignTablePage((n) => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(n));
+    }
+
+    /* --- Chart Toggles & Renderers --- */
     function togglePlatform() { platformMode = platformMode === 'count' ? 'budget' : 'count'; document.getElementById('btnTogglePlatform').innerText = platformMode === 'count' ? 'View: Count' : 'View: Budget'; drawPlatformUsage(currentFilteredData); }
     function toggleTrend() { trendMode = trendMode === 'count' ? 'budget' : 'count'; document.getElementById('btnToggleTrend').innerText = trendMode === 'count' ? 'View: Count' : 'View: Budget'; drawPlatformTrend(currentFilteredData); }
     function toggleFunnel() { funnelMode = funnelMode === 'count' ? 'spend' : 'count'; document.getElementById('btnToggleFunnel').innerText = funnelMode === 'count' ? 'View: Count' : 'View: Spend'; drawFunnelRadar(currentFilteredData); }
     function toggleBdProfit() { bdProfitMode = bdProfitMode === 'count' ? 'budget' : 'count'; document.getElementById('btnToggleBdProfit').innerText = bdProfitMode === 'count' ? 'View: Count' : 'View: Budget'; drawBdProfitChart(currentFilteredData); }
     function toggleProfitType() { profitTypeMode = profitTypeMode === 'count' ? 'budget' : 'count'; document.getElementById('btnToggleProfitType').innerText = profitTypeMode === 'count' ? 'View: Count' : 'View: Budget'; drawProfitTypeChart(currentFilteredData); }
-    function destroy(name) { if(charts[name]) charts[name].destroy(); }
+    function destroy(name) { if(charts[name]) { charts[name].destroy(); delete charts[name]; } }
     const defaultLegend = { display: true, position: 'bottom', labels: { boxWidth: 12, font: {size: 11} } };
 
     function drawPicChart(data) { destroy('pic'); const counts = {}; data.forEach(d => { if(d.pic !== 'Unknown') counts[d.pic] = (counts[d.pic] || 0) + 1; }); let origLabels = Object.keys(counts).sort((a,b)=>counts[b]-counts[a]); charts['pic'] = new Chart(document.getElementById('picChart'), { type: 'bar', data: { labels: origLabels.map(l => wrapLabel(l)), datasets: [{ data: origLabels.map(k => counts[k]), backgroundColor: '#3b82f6' }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, maintainAspectRatio: false, onClick: (e, el) => { if(el.length) applyCrossFilter('pic', origLabels[el[0].index]); } } }); }
     
-    function drawBdTable(currData, compData, fmt) {
+    function drawBdTable(currData, compData, clientLifecycleMap, fmt) {
         const tbody = document.querySelector('#bdTable tbody'); let html = ''; 
         const cStats = {}, pStats = {};
+        const showLifecycleStyle = isCompareMode ? '' : 'display: none;';
 
         currData.forEach(d => { 
             if(d.bd === 'Unknown') return; 
-            if(!cStats[d.bd]) cStats[d.bd] = { camps: 0, grossBudget: 0, totalP: 0 }; 
+            if(!cStats[d.bd]) cStats[d.bd] = { camps: 0, grossBudget: 0, totalP: 0, clients: new Set() }; 
             cStats[d.bd].camps++; cStats[d.bd].grossBudget += d.grossBudget;
             let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
             let mFee = d.grossBudget * 0.15;
             cStats[d.bd].totalP += (mFee + currentMarkup);
+            if (d.client && d.client !== 'Unknown') cStats[d.bd].clients.add(d.client);
         });
 
-        compData.forEach(d => { 
-            if(d.bd === 'Unknown') return; 
-            if(!pStats[d.bd]) pStats[d.bd] = { camps: 0, grossBudget: 0, totalP: 0 }; 
-            pStats[d.bd].camps++; pStats[d.bd].grossBudget += d.grossBudget;
-            let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
-            let mFee = d.grossBudget * 0.15;
-            pStats[d.bd].totalP += (mFee + currentMarkup);
-        });
+        if (isCompareMode) {
+            compData.forEach(d => { 
+                if(d.bd === 'Unknown') return; 
+                if(!pStats[d.bd]) pStats[d.bd] = { camps: 0, grossBudget: 0, totalP: 0 }; 
+                pStats[d.bd].camps++; pStats[d.bd].grossBudget += d.grossBudget;
+                let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
+                let mFee = d.grossBudget * 0.15;
+                pStats[d.bd].totalP += (mFee + currentMarkup);
+            });
+        }
 
-        const allBds = [...new Set([...Object.keys(cStats), ...Object.keys(pStats)])];
+        const allBds = isCompareMode 
+            ? [...new Set([...Object.keys(cStats), ...Object.keys(pStats)])]
+            : Object.keys(cStats);
 
         allBds.sort((a,b) => (cStats[b]?.totalP || 0) - (cStats[a]?.totalP || 0)).slice(0, 10).forEach(bd => { 
             let safeBd = bd.replace(/'/g, "\\'").replace(/"/g, "&quot;");
-            let curr = cStats[bd] || { camps: 0, grossBudget: 0, totalP: 0 };
+            let curr = cStats[bd] || { camps: 0, grossBudget: 0, totalP: 0, clients: new Set() };
             let prev = pStats[bd] || { camps: 0, grossBudget: 0, totalP: 0 };
 
-            let currPPerCamp = curr.camps > 0 ? (curr.totalP / curr.camps) : 0;
-            let prevPPerCamp = prev.camps > 0 ? (prev.totalP / prev.camps) : 0;
+            let newCount = 0, reactivatedCount = 0, regularCount = 0;
+            if (isCompareMode) {
+                curr.clients.forEach(c => {
+                    let status = clientLifecycleMap[c] || 'Regular';
+                    if (status === 'True New') newCount++;
+                    else if (status === 'Reactivated') reactivatedCount++;
+                    else regularCount++;
+                });
+            }
 
             html += `<tr class="clickable-row" onclick="applyCrossFilter('bd', '${safeBd}')">
                 <td><b>${bd}</b></td>
+                <td style="${showLifecycleStyle}"><b class="txt-green">${newCount}</b></td>
+                <td style="${showLifecycleStyle}"><b class="txt-warning">${reactivatedCount}</b></td>
+                <td style="${showLifecycleStyle}"><b class="txt-primary">${regularCount}</b></td>
                 <td>${formatValueWithPct(curr.camps, prev.camps, false, fmt)}</td>
                 <td>${formatValueWithPct(curr.grossBudget, prev.grossBudget, true, fmt)}</td>
                 <td>${formatValueWithPct(curr.totalP, prev.totalP, true, fmt)}</td>
-                <td>${formatValueWithPct(currPPerCamp, prevPPerCamp, true, fmt)}</td>
             </tr>`; 
         });
         tbody.innerHTML = html; 
@@ -908,7 +1111,6 @@
         charts['bdProfit'] = new Chart(document.getElementById('bdProfitChart'), { type: 'bar', data: { labels: bds.map(l => wrapLabel(l, 10)), datasets: datasets }, options: { scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: defaultLegend }, maintainAspectRatio: false, onClick: (e, el) => { if(el.length) applyCrossFilter('bd', bds[el[0].index]); } } }); 
     }
     
-    /* ✨ จุดแก้ไข 1: แก้ไขสเปกการคำนวณ % บน Overall Profit Type และปรับ Format เงิน Compact 2.85M */
     function drawProfitTypeChart(data) { 
         destroy('profitType'); const types = ['Profitable', 'Transparent']; 
         const values = types.map(t => { let filtered = data.filter(d => d.profitType === t); return profitTypeMode === 'count' ? filtered.length : filtered.reduce((s, c) => s + c.grossBudget, 0); }); 
@@ -923,10 +1125,9 @@
                         font: { weight: 'bold', size: 11 },
                         formatter: (val, ctx) => {
                             let dataset = ctx.chart.data.datasets[0];
-                            let total = dataset.data.reduce((acc, v) => acc + v, 0); // แก้ไข acc + v (ป้องกันบั๊ก 50%)
+                            let total = dataset.data.reduce((acc, v) => acc + v, 0); 
                             if (total === 0 || val === 0) return '';
                             let pct = ((val / total) * 100).toFixed(1);
-                            
                             if (profitTypeMode === 'budget') {
                                 let compactVal = val >= 1000000 ? (val / 1000000).toFixed(2) + 'M' : (val / 1000).toFixed(0) + 'K';
                                 return `฿${compactVal} (${pct}%)`;
@@ -941,7 +1142,46 @@
         }); 
     }
     
-    /* ✨ จุดแก้ไข 2: แก้ไขสเปกการคำนวณ % บน Overall Content Type (KOL vs Non-KOL) */
+    function drawLifecycleChart(data, clientLifecycleMap) {
+        destroy('lifecycle');
+        const activeClients = new Set(data.map(d => d.client).filter(c => c && c !== 'Unknown'));
+        let newCount = 0, reactivatedCount = 0, regularCount = 0;
+        
+        activeClients.forEach(c => {
+            let status = clientLifecycleMap[c] || 'Regular';
+            if (status === 'True New') newCount++;
+            else if (status === 'Reactivated') reactivatedCount++;
+            else regularCount++;
+        });
+
+        const labels = ['Regular', 'Reactivated', 'True New'];
+        const values = [regularCount, reactivatedCount, newCount];
+        const colors = ['#2563eb', '#d97706', '#059669'];
+
+        charts['lifecycle'] = new Chart(document.getElementById('lifecycleChart'), {
+            type: 'doughnut',
+            data: { labels: labels, datasets: [{ data: values, backgroundColor: colors }] },
+            options: {
+                plugins: {
+                    legend: defaultLegend,
+                    datalabels: {
+                        color: '#ffffff',
+                        font: { weight: 'bold', size: 11 },
+                        formatter: (val, ctx) => {
+                            let dataset = ctx.chart.data.datasets[0];
+                            let total = dataset.data.reduce((acc, v) => acc + v, 0);
+                            if (total === 0 || val === 0) return '';
+                            let pct = ((val / total) * 100).toFixed(1);
+                            return `${val} (${pct}%)`;
+                        }
+                    }
+                },
+                maintainAspectRatio: false,
+                onClick: (e, el) => { if(el.length) applyCrossFilter('lifecycle', labels[el[0].index]); }
+            }
+        });
+    }
+
     function drawContentChart(data) { 
         destroy('content'); const counts = {}; data.forEach(d => { if(d.content !== 'Unknown') counts[d.content] = (counts[d.content] || 0) + 1; }); 
         let origL = Object.keys(counts); 
@@ -956,7 +1196,7 @@
                         font: { weight: 'bold', size: 11 },
                         formatter: (val, ctx) => {
                             let dataset = ctx.chart.data.datasets[0];
-                            let total = dataset.data.reduce((acc, v) => acc + v, 0); // แก้ไข acc + v (ป้องกันบั๊ก 50%)
+                            let total = dataset.data.reduce((acc, v) => acc + v, 0); 
                             if (total === 0 || val === 0) return '';
                             let pct = ((val / total) * 100).toFixed(1);
                             return `${val} (${pct}%)`;
@@ -972,6 +1212,7 @@
     function drawPlatformUsage(data) { destroy('platform'); const counts = {}; data.forEach(d => { if(d.platform !== 'Unknown') counts[d.platform] = (counts[d.platform] || 0) + (platformMode === 'count' ? 1 : d.grossBudget); }); let origL = Object.keys(counts).sort((a,b)=>counts[b]-counts[a]); charts['platform'] = new Chart(document.getElementById('platformUsageChart'), { type: 'bar', data: { labels: origL, datasets: [{ data: origL.map(k => counts[k]), backgroundColor: '#0f766e' }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, maintainAspectRatio: false, onClick: (e, el) => { if(el.length) applyCrossFilter('platform', origL[el[0].index]); } } }); }
     function drawPlatformTrend(data) { destroy('trend'); const colors = ['#1877f2', '#000000', '#ea4335', '#06c755', '#8b5cf6']; const platforms = [...new Set(data.map(d => d.platform))].filter(p => p!=='Unknown'); const months = [...new Set(data.map(d => d.month))].filter(m => m!=='Unknown').sort(); const datasets = platforms.map((plat, i) => { const dataPoints = months.map(m => { const camps = data.filter(d => d.platform === plat && d.month === m); return trendMode === 'count' ? camps.length : camps.reduce((sum, c) => sum + c.grossBudget, 0); }); return { label: plat, data: dataPoints, borderColor: colors[i % colors.length], tension: 0.3, fill: false }; }); charts['trend'] = new Chart(document.getElementById('platformTrendChart'), { type: 'line', data: { labels: months, datasets: datasets }, options: { plugins: { legend: defaultLegend, datalabels: { display: false } }, maintainAspectRatio: false, onClick: (e, el) => { if(el.length) applyCrossFilter('month', months[el[0].index]); } } }); }
 
+    /* --- CSV Exports --- */
     function exportToCSV(filename, headers, rows) {
         let csvContent = "\uFEFF"; 
         csvContent += headers.map(h => `"${h.replace(/"/g, '""')}"`).join(",") + "\n";
@@ -997,49 +1238,36 @@
         const stats = {};
         currentFilteredData.forEach(d => { 
             if(d.bd === 'Unknown') return; 
-            if(!stats[d.bd]) stats[d.bd] = { camps: 0, grossBudget: 0, totalP: 0 }; 
+            if(!stats[d.bd]) stats[d.bd] = { camps: 0, grossBudget: 0, totalP: 0, clients: new Set() }; 
             stats[d.bd].camps++; stats[d.bd].grossBudget += d.grossBudget;
             let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
             let mFee = d.grossBudget * 0.15;
             stats[d.bd].totalP += (mFee + currentMarkup);
+            if (d.client && d.client !== 'Unknown') stats[d.bd].clients.add(d.client);
         });
 
-        const headers = ["BD Team", "Camps", "Gross Budget (THB)", "Total Profit (THB)", "Profit/Camp (THB)"];
-        const rows = Object.keys(stats).sort((a,b) => stats[b].totalP - stats[a].totalP).map(bd => {
-            let pPerCamp = stats[bd].camps > 0 ? (stats[bd].totalP / stats[bd].camps) : 0;
-            return [bd, stats[bd].camps, Math.round(stats[bd].grossBudget), Math.round(stats[bd].totalP), Math.round(pPerCamp)];
-        });
-        exportToCSV(`BD_Team_Performance_Snapshot_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
-    }
-
-    function exportBdTierTable() {
-        const bdClientMap = {};
-        currentFilteredData.forEach(d => {
-            if (d.bd === 'Unknown' || d.client === 'Unknown') return;
-            if (!bdClientMap[d.bd]) bdClientMap[d.bd] = {};
-            if (!bdClientMap[d.bd][d.client]) bdClientMap[d.bd][d.client] = { camps: 0, totalP: 0 };
-            bdClientMap[d.bd][d.client].camps++;
-            let currentMarkup = d.profitType === 'Profitable' ? (d.grossBudget * d.profitRateOpt) : 0;
-            let mFee = d.grossBudget * 0.15;
-            bdClientMap[d.bd][d.client].totalP += (mFee + currentMarkup);
-        });
-
-        const bdStats = {};
-        Object.keys(bdClientMap).forEach(bd => {
-            bdStats[bd] = { S: 0, A: 0, B: 0, C: 0, D: 0, total: 0 };
-            Object.keys(bdClientMap[bd]).forEach(client => {
-                let cData = bdClientMap[bd][client];
-                let tier = getClientTier(cData.totalP, cData.camps);
-                bdStats[bd][tier]++;
-                bdStats[bd].total++;
+        if (isCompareMode) {
+            const headers = ["BD Team", "True New Clients", "Reactivated Clients", "Regular Clients", "Camps", "Gross Budget (THB)", "Total Profit (THB)", "Profit/Camp (THB)"];
+            const rows = Object.keys(stats).sort((a,b) => stats[b].totalP - stats[a].totalP).map(bd => {
+                let newC = 0, reactC = 0, regC = 0;
+                stats[bd].clients.forEach(c => {
+                    let status = globalClientLifecycleMap[c] || 'Regular';
+                    if (status === 'True New') newC++;
+                    else if (status === 'Reactivated') reactC++;
+                    else regC++;
+                });
+                let pPerCamp = stats[bd].camps > 0 ? (stats[bd].totalP / stats[bd].camps) : 0;
+                return [bd, newC, reactC, regC, stats[bd].camps, Math.round(stats[bd].grossBudget), Math.round(stats[bd].totalP), Math.round(pPerCamp)];
             });
-        });
-
-        const headers = ["BD Team", "Tier S", "Tier A", "Tier B", "Tier C", "Tier D", "Total Clients"];
-        const rows = Object.keys(bdStats).sort((a,b) => bdStats[b].total - bdStats[a].total).map(bd => [
-            bd, bdStats[bd].S, bdStats[bd].A, bdStats[bd].B, bdStats[bd].C, bdStats[bd].D, bdStats[bd].total
-        ]);
-        exportToCSV(`BD_Team_vs_Client_Tier_Summary_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
+            exportToCSV(`BD_Team_Performance_Snapshot_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
+        } else {
+            const headers = ["BD Team", "Camps", "Gross Budget (THB)", "Total Profit (THB)", "Profit/Camp (THB)"];
+            const rows = Object.keys(stats).sort((a,b) => stats[b].totalP - stats[a].totalP).map(bd => {
+                let pPerCamp = stats[bd].camps > 0 ? (stats[bd].totalP / stats[bd].camps) : 0;
+                return [bd, stats[bd].camps, Math.round(stats[bd].grossBudget), Math.round(stats[bd].totalP), Math.round(pPerCamp)];
+            });
+            exportToCSV(`BD_Team_Performance_Snapshot_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
+        }
     }
 
     function exportClientBreakdownTable() {
@@ -1051,11 +1279,27 @@
     }
 
     function exportConsolidatedSummaryTable() {
-        const headers = ["BD Team", "Client Name", "Tier", "Camps", "Gross Budget (THB)", "Est. Markup (THB)", "Total Profit (THB)", "Profit/Camp (THB)"];
-        const rows = clientSummaryDataList.map(item => [
-            item.bd, item.client, `Tier ${item.tier}`, item.camps, Math.round(item.budget), Math.round(item.markup), Math.round(item.totalP), Math.round(item.profitPerCamp)
+        if (isCompareMode) {
+            const headers = ["BD Team", "Client Name", "Lifecycle", "Camps", "Gross Budget (THB)", "Est. Markup (THB)", "Total Profit (THB)", "Profit/Camp (THB)"];
+            const rows = clientSummaryDataList.map(item => [
+                item.bd, item.client, item.lifecycleRaw, item.camps, Math.round(item.budget), Math.round(item.markup), Math.round(item.totalP), Math.round(item.profitPerCamp)
+            ]);
+            exportToCSV(`Consolidated_Client_Summary_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
+        } else {
+            const headers = ["BD Team", "Client Name", "Camps", "Gross Budget (THB)", "Est. Markup (THB)", "Total Profit (THB)", "Profit/Camp (THB)"];
+            const rows = clientSummaryDataList.map(item => [
+                item.bd, item.client, item.camps, Math.round(item.budget), Math.round(item.markup), Math.round(item.totalP), Math.round(item.profitPerCamp)
+            ]);
+            exportToCSV(`Consolidated_Client_Summary_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
+        }
+    }
+
+    function exportCampaignDetailTable() {
+        const headers = ["Campaign ID", "Team", "BD Team", "Client Name", "PIC", "Platform", "Start - End Date", "Gross Budget (THB)", "Actual Spend (THB)", "Total Profit (THB)"];
+        const rows = campaignTableDataList.map(item => [
+            item.campId, item.team, item.bd, item.client, item.pic, item.platform, item.periodStr, Math.round(item.budget), Math.round(item.spend), Math.round(item.totalP)
         ]);
-        exportToCSV(`Consolidated_Client_Summary_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
+        exportToCSV(`Campaign_Detail_Breakdown_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
     }
 
     /* AI Chat Engine Logic หลังบ้าน */
